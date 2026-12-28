@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estante V2</title>
-<meta name="claude:search" content="Jogo em primeira pessoa numa biblioteca 3D de castelo: o jogador anda entre estantes altas, pega os livros espalhados pelo chão e guarda nas prateleiras. Os pontos vêm de guardar todos e de juntar livros do mesmo tamanho, cor, autor e editora. Funciona com teclado e mouse ou com controles de toque no celular, e tem quatro níveis de 100 a 5000 livros.">
+<meta name="claude:search" content="Jogo em primeira pessoa num salão de biblioteca em dois andares, com mezanino, escadas e estantes até o teto: o jogador anda entre estantes, pega os livros espalhados pelo chão e guarda nas prateleiras. Os pontos vêm de guardar todos e de juntar livros do mesmo tamanho, cor, autor e editora. Funciona com teclado e mouse ou com controles de toque no celular, e tem quatro níveis de 100 a 5000 livros.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -239,7 +239,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d0704);
-scene.fog = new THREE.Fog(0x140b06, 9, 32);
+scene.fog = new THREE.Fog(0x140b06, 11, 42);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 80);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
@@ -334,10 +334,10 @@ function buildWorld() {
   // sala
   const backZ = -(lines - 1) * AISLE - CD - 1.2;
   const need = Math.max(0, N * 0.04 - (lines - 1) * lineW * (AISLE - CD - 0.8));
-  const open = Math.max(3.5, Math.min(30, need / (lineW + 2) + 1.5));
-  const frontZ = open + 1;
-  const minX = -lineW / 2 - 2.2, maxX = lineW / 2 + 2.2, H = 4.4;
+  const frontZ = Math.max(Math.max(3.5, Math.min(30, need / (lineW + 2) + 1.5)) + 1, backZ + GD + 5.4 + 3.6), open = frontZ - 1;
+  const minX = -lineW / 2 - 3.8, maxX = lineW / 2 + 3.8, H = 7.6;
   room = { minX, maxX, backZ, frontZ, open, lineW };
+  colliders = [];
   const W = maxX - minX, D = frontZ - backZ, mx = (minX + maxX) / 2, mz = (frontZ + backZ) / 2;
   floorTex.repeat.set(W / 3, D / 3);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 }));
@@ -348,20 +348,118 @@ function buildWorld() {
   const wallMat = s => { const t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(s / 2.5, H / 2.5); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
   const wall = (len, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat(len)); m.position.set(x, H / 2, z); m.rotation.y = ry; world.add(m); };
   wall(W, mx, backZ, 0); wall(W, mx, frontZ, Math.PI); wall(D, minX, mz, Math.PI / 2); wall(D, maxX, mz, -Math.PI / 2);
-  // vigas
-  for (let z = backZ + 2; z < frontZ; z += 4) box(W, 0.25, 0.3, mx, H - 0.12, z, M.woodD);
-  // luzes: lustres de velas
+  // vigas do teto
+  for (let z = backZ + 2; z < frontZ; z += 3) box(W, 0.3, 0.35, mx, H - 0.15, z, M.woodD);
+  for (let x = minX + 2; x < maxX; x += 4) box(0.3, 0.25, D, x, H - 0.42, mz, M.woodD);
+  hall(minX, maxX, backZ, frontZ, H);
+  // luzes: um lustre grande no meio e lustres menores sobre os corredores
+  bigChandelier(0, mz + 1, H);
   const spots = [];
   for (let L = 0; L < lines; L++) spots.push([0, -L * AISLE + 1.4]);
   spots.push([0, open * 0.6]);
-  if (lineW > 6) { spots.push([-lineW / 3, open * 0.5], [lineW / 3, open * 0.5]); }
-  for (const [x, z] of spots.slice(0, 8)) chandelier(x, z, H);
-  // arandelas nas paredes laterais
-  for (let z = backZ + 1.5; z < frontZ - 0.5; z += 3) { sconce(minX + 0.05, z, 1); sconce(maxX - 0.05, z, -1); }
+  if (lineW > 6) spots.push([-lineW / 3, open * 0.5], [lineW / 3, open * 0.5]);
+  for (const [x, z] of spots.slice(0, 6)) chandelier(x, z, H);
+}
+// ---- salão em dois andares: mezanino, colunas, escadas e estantes nas paredes ----
+let colliders = [];
+const GH = 3.3, GD = 1.7;
+function hall(minX, maxX, backZ, frontZ, H) {
+  const boards = [], decos = [], balus = [], dr = rng(99);
+  const yawOf = (ux, uz) => Math.atan2(-uz, ux);
+  // estante de parede ao longo de um trecho, com o fundo encostado na parede
+  function wallRun(ax, az, bx, bz, nx, nz, y0, y1, fill) {
+    const len = Math.hypot(bx - ax, bz - az); if (len < 0.5) return;
+    const ux = (bx - ax) / len, uz = (bz - az) / len, yaw = yawOf(ux, uz), SD = 0.32, cx0 = (ax + bx) / 2, cz0 = (az + bz) / 2;
+    boards.push([cx0 + nx * 0.015, (y0 + y1) / 2, cz0 + nz * 0.015, len, y1 - y0, 0.03, yaw, 1]);
+    const nUp = Math.max(1, Math.round(len / 1.1));
+    for (let i = 0; i <= nUp; i++) { const s = i * len / nUp; boards.push([ax + ux * s + nx * SD / 2, (y0 + y1) / 2, az + uz * s + nz * SD / 2, 0.05, y1 - y0, SD, yaw, 0]); }
+    for (let y = y0; y < y1 - 0.3; y += 0.4) {
+      boards.push([cx0 + nx * SD / 2, y + 0.012, cz0 + nz * SD / 2, len, 0.024, SD, yaw, 0]);
+      let s = 0.05;
+      while (s < len - 0.05) {
+        const w = 0.018 + dr() * 0.045, h = 0.2 + dr() * 0.13;
+        if (dr() < fill && s + w < len - 0.04) decos.push([ax + ux * (s + w / 2) + nx * (SD - 0.11), y + 0.024 + h / 2, az + uz * (s + w / 2) + nz * (SD - 0.11), w, h, 0.2, yaw, COLORS[Math.floor(dr() * COLORS.length)][1]]);
+        s += w + (dr() < 0.08 ? 0.06 : 0.002);
+      }
+    }
+  }
+  const fill = coarse ? 0.55 : 0.82, IN = 0.02;
+  // andar de baixo: todas as paredes, com a porta no meio da parede da frente
+  wallRun(minX + IN, backZ + 0.4, minX + IN, frontZ - 0.4, 1, 0, 0.1, GH - 0.25, fill);
+  wallRun(maxX - IN, frontZ - 0.4, maxX - IN, backZ + 0.4, -1, 0, 0.1, GH - 0.25, fill);
+  wallRun(maxX - 0.4, backZ + IN, minX + 0.4, backZ + IN, 0, 1, 0.1, GH - 0.25, fill);
+  wallRun(minX + 0.4, frontZ - IN, -1.6, frontZ - IN, 0, -1, 0.1, GH - 0.25, fill);
+  wallRun(1.6, frontZ - IN, maxX - 0.4, frontZ - IN, 0, -1, 0.1, GH - 0.25, fill);
+  // andar de cima: estantes até o teto
+  const y2 = GH + 0.25, y3 = H - 0.6;
+  wallRun(minX + IN, backZ + 0.4, minX + IN, frontZ - 0.4, 1, 0, y2, y3, fill);
+  wallRun(maxX - IN, frontZ - 0.4, maxX - IN, backZ + 0.4, -1, 0, y2, y3, fill);
+  wallRun(maxX - 0.4, backZ + IN, minX + 0.4, backZ + IN, 0, 1, y2, y3, fill);
+  wallRun(minX + 0.4, frontZ - IN, maxX - 0.4, frontZ - IN, 0, -1, y2, y3, fill);
+  // piso do mezanino nas laterais e no fundo
+  const ix0 = minX + GD, ix1 = maxX - GD, iz0 = backZ + GD;
+  box(GD, 0.22, frontZ - backZ, minX + GD / 2, GH, (frontZ + backZ) / 2, M.wood);
+  box(GD, 0.22, frontZ - backZ, maxX - GD / 2, GH, (frontZ + backZ) / 2, M.wood);
+  box(ix1 - ix0, 0.22, GD, (ix0 + ix1) / 2, GH, backZ + GD / 2, M.wood);
+  for (const [x, z, w, d] of [[ix0, (frontZ + iz0) / 2, 0.06, frontZ - iz0], [ix1, (frontZ + iz0) / 2, 0.06, frontZ - iz0], [(ix0 + ix1) / 2, iz0, ix1 - ix0 + 0.06, 0.06]]) {
+    box(w + 0.03, 0.06, d + 0.03, x, GH + 1.0, z, M.wood);
+    box(w + 0.05, 0.03, d + 0.05, x, GH + 1.04, z, M.gold);
+    box(w + 0.04, 0.08, d + 0.04, x, GH + 0.15, z, M.woodD);
+  }
+  for (let z = iz0; z <= frontZ - 0.1; z += 0.22) { balus.push([ix0, z]); balus.push([ix1, z]); }
+  for (let x = ix0 + 0.22; x < ix1; x += 0.22) balus.push([x, iz0]);
+  // colunas sob a borda do mezanino
+  const colG = new THREE.CylinderGeometry(0.13, 0.15, GH - 0.1, 14), capG = new THREE.CylinderGeometry(0.2, 0.16, 0.14, 14);
+  const cols = [];
+  for (let z = iz0; z < frontZ - 0.5; z += 3.2) cols.push([ix0, z], [ix1, z]);
+  for (let x = ix0 + 3.2; x < ix1 - 0.5; x += 3.2) cols.push([x, iz0]);
+  for (const [x, z] of cols) {
+    const c = new THREE.Mesh(colG, M.wood); c.position.set(x, (GH - 0.1) / 2, z); world.add(c);
+    const k = new THREE.Mesh(capG, M.gold); k.position.set(x, GH - 0.17, z); world.add(k);
+    const k2 = new THREE.Mesh(capG, M.gold); k2.position.set(x, 0.07, z); world.add(k2);
+    colliders.push({ x0: x - 0.2, x1: x + 0.2, z0: z - 0.2, z1: z + 0.2 });
+  }
+  // duas escadas que sobem até o mezanino do fundo
+  const steps = 18, rise = GH / steps, tread = 0.3, SW = 1.1;
+  for (const side of [-1, 1]) {
+    const sx = side < 0 ? ix0 + SW / 2 + 0.05 : ix1 - SW / 2 - 0.05, z0 = iz0 + steps * tread;
+    for (let i = 1; i <= steps; i++) box(SW, rise * i, tread, sx, rise * i / 2, z0 - (i - 0.5) * tread, i % 2 ? M.wood : M.woodD);
+    box(0.06, 0.06, steps * tread * 1.05, sx - side * SW / 2, GH / 2 + 1, z0 - steps * tread / 2, M.gold).rotation.x = Math.atan2(GH, steps * tread);
+    colliders.push({ x0: sx - SW / 2 - 0.05, x1: sx + SW / 2 + 0.05, z0: iz0, z1: z0 });
+  }
+  // porta da frente
+  box(2.6, 3.8, 0.12, 0, 1.9, frontZ - 0.06, M.woodD);
+  box(2.8, 0.14, 0.18, 0, 3.86, frontZ - 0.09, M.gold);
+  box(0.04, 3.6, 0.14, 0, 1.85, frontZ - 0.1, M.gold);
+  for (const sx of [-0.18, 0.18]) box(0.06, 0.3, 0.08, sx, 1.2, frontZ - 0.14, M.gold);
+  // instâncias das estantes de parede, livros decorativos e balaústres
+  const tmp = new THREE.Object3D(), q = new THREE.Quaternion();
+  const putAll = (list, mat, colorOf) => {
+    if (!list.length) return;
+    const im = new THREE.InstancedMesh(BOX, mat, list.length), c = new THREE.Color();
+    list.forEach((b, i) => { tmp.position.set(b[0], b[1], b[2]); tmp.quaternion.copy(q.setFromAxisAngle(UP, b[6])); tmp.scale.set(b[3], b[4], b[5]); tmp.updateMatrix(); im.setMatrixAt(i, tmp.matrix); if (colorOf) im.setColorAt(i, c.set(colorOf(b))); });
+    world.add(im);
+  };
+  putAll(boards.filter(b => !b[7]), M.wood); putAll(boards.filter(b => b[7]), M.woodD);
+  putAll(decos.slice(0, coarse ? 7000 : 16000), M.book, b => b[7]);
+  putAll(balus.map(([x, z]) => [x, GH + 0.57, z, 0.035, 0.85, 0.035, 0]), M.wood);
+}
+function bigChandelier(x, z, H) {
+  const y = H - 2.4;
+  box(0.03, 2.2, 0.03, x, H - 1.1, z, M.gold);
+  for (const [r, dy, n] of [[1.15, 0, 16], [0.7, 0.55, 10], [0.35, 1.0, 6]]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.035, 8, 40), M.gold); ring.rotation.x = Math.PI / 2; ring.position.set(x, y + dy, z); world.add(ring);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * Math.PI * 2, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r;
+      box(0.04, 0.16, 0.04, cx, y + dy + 0.09, cz, M.candle);
+      const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), M.flame); f.scale.y = 1.8; f.position.set(cx, y + dy + 0.21, cz); world.add(f);
+    }
+  }
+  const l = new THREE.PointLight(0xffb062, 80, 30, 1.1); l.position.set(x, y + 0.3, z); world.add(l);
 }
 function chandelier(x, z, H) {
-  const y = H - 0.9;
-  box(0.02, 0.8, 0.02, x, H - 0.4, z, M.gold);
+  const y = Math.min(H - 0.9, 4.4);
+  box(0.02, H - y, 0.02, x, (H + y) / 2, z, M.gold);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 28), M.gold); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, z); world.add(ring);
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2, cx = x + Math.cos(a) * 0.42, cz = z + Math.sin(a) * 0.42;
@@ -410,7 +508,7 @@ function insertIndex(ri, wx) {
   for (const id of rows[ri]) { const w = books[id].w; if (rel < acc + w / 2) return j; acc += w; j++; }
   return rows[ri].length;
 }
-function insideCase(x, z, m) { for (const c of cases) if (x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m) return true; return false; }
+function insideCase(x, z, m) { for (const c of cases.concat(colliders)) if (x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m) return true; return false; }
 function floorSpot(r) {
   for (let k = 0; k < 40; k++) {
     const x = room.minX + 0.6 + r() * (room.maxX - room.minX - 1.2), z = room.backZ + 0.6 + r() * (room.frontZ - room.backZ - 1.2);
@@ -668,14 +766,14 @@ function move(dt) {
   const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
   let nx = player.x + (-sy * f + cy * s) * sp, nz = player.z + (-cy * f - sy * s) * sp;
   const R = 0.28;
-  for (const c of cases) {
+  for (const c of cases.concat(colliders)) {
     if (nx > c.x0 - R && nx < c.x1 + R && nz > c.z0 - R && nz < c.z1 + R) {
       const px = Math.min(nx - (c.x0 - R), (c.x1 + R) - nx), pz = Math.min(nz - (c.z0 - R), (c.z1 + R) - nz);
       if (px < pz) nx = nx - (c.x0 - R) < (c.x1 + R) - nx ? c.x0 - R : c.x1 + R;
       else nz = nz - (c.z0 - R) < (c.z1 + R) - nz ? c.z0 - R : c.z1 + R;
     }
   }
-  player.x = Math.max(room.minX + R, Math.min(room.maxX - R, nx)); player.z = Math.max(room.backZ + R, Math.min(room.frontZ - R, nz));
+  const WI = R + 0.34; player.x = Math.max(room.minX + WI, Math.min(room.maxX - WI, nx)); player.z = Math.max(room.backZ + WI, Math.min(room.frontZ - WI, nz));
 }
 
 // ---- laço ----
