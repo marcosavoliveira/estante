@@ -237,7 +237,7 @@ try { renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !coarse }
 catch (e) { $('load').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL). Tente outro navegador, ou jogue a Estante V1.'; const a = document.createElement('a'); a.href = '../'; a.textContent = 'Abrir a Estante V1'; a.style.cssText = 'display:block;margin-top:10px;color:#e0b04a'; $('load').append(a); $('ovMenu').classList.remove('on'); for (const id of ['hud', 'cross', 'hand', 'help']) $(id).style.display = 'none'; throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.88;
 // reflexos suaves do ambiente, que dão volume à madeira e ao dourado
 try { const pm = new THREE.PMREMGenerator(renderer); scene_env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch (e) { scene_env = null; }
 const scene = new THREE.Scene();
@@ -247,8 +247,8 @@ scene.fog = new THREE.Fog(0x140b06, 11, 42);
 const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 80);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
-scene.add(new THREE.HemisphereLight(0xffd9a0, 0x3a1d0e, 0.7));
-scene.add(new THREE.AmbientLight(0xffe0b0, 0.15));
+scene.add(new THREE.HemisphereLight(0xffd9a0, 0x3a1d0e, 0.55));
+scene.add(new THREE.AmbientLight(0xffe0b0, 0.12));
 
 function canvasTex(w, h, paint, rep) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
@@ -375,7 +375,7 @@ function buildWorld() {
     }
   }
   // sala
-  const backZ = -(lines - 1) * AISLE - CD - 1.2;
+  const backZ = -(lines - 1) * AISLE - CD - GD - 0.7;
   const need = Math.max(0, N * 0.04 - (lines - 1) * lineW * (AISLE - CD - 0.8));
   const frontZ = Math.max(Math.max(3.5, Math.min(30, need / (lineW + 2) + 1.5)) + 1, backZ + GD + 5.4 + 3.6), open = frontZ - 1;
   const minX = -lineW / 2 - 4.2, maxX = lineW / 2 + 4.2, H = 7.6;
@@ -404,8 +404,8 @@ function buildWorld() {
   for (const [x, z] of spots.slice(0, 6)) chandelier(x, z, H);
   // focos do teto iluminando a frente de cada fileira de estantes e o tapete
   const lit = [];
-  for (let L = 0; L < lines; L++) lit.push([0, -L * AISLE + 2.2, 0, -L * AISLE - CD / 2, 150]);
-  lit.push([0, open * 0.7, 0, open * 0.45, 110]);
+  for (let L = 0; L < lines; L++) lit.push([0, -L * AISLE + 2.2, 0, -L * AISLE - CD / 2, 110]);
+  lit.push([0, open * 0.7, 0, open * 0.45, 80]);
   for (const s of lit.slice(0, 5)) ceilingSpot(s[0], s[1], s[2], s[3], H, s[4]);
 }
 // ---- salão em dois andares: mezanino, colunas, escadas e estantes nas paredes ----
@@ -511,7 +511,7 @@ function bigChandelier(x, z, H) {
       const f = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 6), M.flame); f.scale.y = 1.8; f.position.set(cx, y + dy + 0.21, cz); world.add(f);
     }
   }
-  const l = new THREE.PointLight(0xffb062, 80, 30, 1.1); l.position.set(x, y + 0.3, z); world.add(l);
+  const l = new THREE.PointLight(0xffb062, 60, 30, 1.1); l.position.set(x, y + 0.3, z); world.add(l);
 }
 function chandelier(x, z, H) {
   const y = Math.min(H - 0.9, 4.4);
