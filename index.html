@@ -92,9 +92,10 @@ pre{overflow-x:auto;background:var(--btn);padding:10px;border-radius:10px;font-s
 .fin b{font:700 22px/1.2 Literata,Georgia,serif}
 button{touch-action:manipulation}
 @media(max-width:600px){
-header{padding:6px 10px;gap:4px 10px}header h1{font-size:19px}
-.hud{flex:1 1 auto;gap:4px 12px}.big{font-size:18px}
-.bars{order:3;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bar{width:auto}
+header{display:grid;grid-template-columns:auto auto auto 1fr;align-items:center;padding:6px 10px;gap:4px 12px}header h1{font-size:18px}
+.hud{display:contents}.big{font-size:18px}.stat small{font-size:12px}
+.bars{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.bar{width:auto}
+header .acts{grid-column:4;grid-row:1;justify-self:end;gap:6px}
 header .acts button{min-height:40px;padding:0 10px;font-size:14px}
 .tools{left:6px;right:6px;bottom:6px;max-width:none;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:none}
 .tools button{flex:none;padding:0 12px;font-size:14px}
@@ -104,6 +105,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
 #toast{bottom:auto;top:56px}#hint{top:8px;font-size:13px;padding:6px 10px}
 .card{padding:16px}.card h2{font-size:26px}.lv{min-height:96px}
 }
+@media(max-width:420px){header h1{display:none}header{grid-template-columns:auto auto 1fr}header .acts{grid-column:3}}
 @media(prefers-reduced-motion:reduce){.bar i b{transition:none}}
 </style>
 </head>
