@@ -169,7 +169,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
       <h2>Arrume a estante</h2>
       <p>Os livros estão no chão. Guarde todos nas prateleiras e ganhe pontos por manter juntos os do mesmo tamanho, cor, autor e editora.</p>
       <div class="levels" id="levels"></div>
-      <div class="menuacts"><button id="bMenuData">Carregar meus livros</button><button id="bMenuClose" class="ghost">Voltar ao jogo</button></div>
+      <div class="menuacts"><button id="bMenuData">Carregar meus livros</button><button id="bMenuClose" class="ghost">Voltar ao jogo</button><a href="v2/" id="toV2" style="color:inherit;font-weight:600;align-self:center">Experimentar a Estante V2, em primeira pessoa</a></div>
       <p class="note">Os livros dos níveis são inventados para o jogo.</p>
     </div>
   </div>
@@ -1200,7 +1200,7 @@ const ro = new ResizeObserver(resize); ro.observe(main);
 window.claude?.hot?.snapshot?.(hotState);
 window.claude?.use?.('mcp').then(m => { mcp = m; $('sheetOk').hidden = !m; $('sheetNo').hidden = !!m; }).catch(() => { $('sheetOk').hidden = true; $('sheetNo').hidden = false; });
 if (!window.claude?.use) { $('sheetOk').hidden = true; $('sheetNo').hidden = false; }
-if (window.claude?.use) $('repoNote').hidden = true;
+if (window.claude?.use) { $('repoNote').hidden = true; $('toV2').hidden = true; }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>

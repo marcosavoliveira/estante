@@ -3,7 +3,11 @@
 Jogo de organizar livros numa biblioteca de castelo: eles começam espalhados no tapete e você guarda cada um nas prateleiras.
 Os pontos vêm de guardar todos e de manter juntos os livros do mesmo tamanho, cor, autor e editora.
 
-Para jogar: https://marcosavoliveira.github.io/estante/
+Para jogar:
+- V1, vista de cima: https://marcosavoliveira.github.io/estante/
+- V2, em primeira pessoa numa biblioteca 3D: https://marcosavoliveira.github.io/estante/v2/
+
+As duas versões usam o mesmo `livros.csv`. Cada uma guarda o próprio progresso.
 
 ## Seus livros
 

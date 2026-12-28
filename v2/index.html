@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estante V2</title>
+<meta name="claude:search" content="Jogo em primeira pessoa numa biblioteca 3D de castelo: o jogador anda entre estantes altas, pega os livros espalhados pelo chão e guarda nas prateleiras. Os pontos vêm de guardar todos e de juntar livros do mesmo tamanho, cor, autor e editora. Funciona com teclado e mouse ou com controles de toque no celular, e tem quatro níveis de 100 a 5000 livros.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f3e8d4;--soft:#cdb48a;--gold:#e0b04a;--panel:rgba(30,15,7,.86);--line:#a8802f}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0d0704;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;background:rgba(40,20,9,.85);color:var(--ink);font-weight:600;touch-action:manipulation}
+button.pri{background:var(--gold);color:#2a1704;border-color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:8px 12px;background:linear-gradient(rgba(20,9,4,.85),rgba(20,9,4,0));pointer-events:none}
+#hud h1{font:700 20px/1 Cinzel,Georgia,serif;margin:0;color:#f0d390}
+.st small{display:block;color:var(--soft);font-size:12px}
+.st b{font:700 18px/1.1 Cinzel,Georgia,serif}
+.pct{display:flex;gap:10px;font-size:13px;color:var(--soft);flex-wrap:wrap}
+.pct span b{color:var(--ink)}
+#hud .acts{margin-inline-start:auto;display:flex;gap:6px;pointer-events:auto}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:rgba(255,240,200,.85);box-shadow:0 0 3px #000}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#cross.on:before,#cross.on:after{background:var(--gold)}
+#aim{position:fixed;left:50%;top:calc(50% + 22px);transform:translateX(-50%);background:rgba(15,7,3,.78);border:1px solid rgba(168,128,47,.6);padding:4px 10px;border-radius:8px;font-size:14px;max-width:min(520px,90vw);text-align:center;pointer-events:none;display:none}
+#hand{position:fixed;left:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px;max-width:min(360px,60vw);pointer-events:none}
+#hand b{color:var(--gold)}
+#help{position:fixed;right:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;color:var(--soft);max-width:320px;pointer-events:none}
+#help kbd{font:600 12px Inter,sans-serif;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#2a1d0f;border:1px solid var(--line);padding:8px 14px;border-radius:10px;font-size:14px;display:none}
+#touch{position:fixed;inset:0;display:none;touch-action:none}
+#stick{position:fixed;width:120px;height:120px;border-radius:50%;border:2px solid rgba(224,176,74,.6);background:rgba(20,10,4,.3);display:none;pointer-events:none}
+#stick i{position:absolute;left:40px;top:40px;width:40px;height:40px;border-radius:50%;background:rgba(224,176,74,.75)}
+#tbtns{position:fixed;right:12px;bottom:12px;display:none;flex-direction:column;gap:8px;align-items:flex-end}
+#tbtns button{min-width:120px}
+#tbtns #tAct{min-height:72px;min-width:120px;font-size:17px}
+.ov{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,rgba(60,30,10,.6),rgba(8,4,2,.92));display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov.on{display:flex}
+.card{background:#fff9ee;color:#2b1a0f;border:2px solid #b8913f;border-radius:18px;padding:22px;width:min(760px,100%);max-height:100%;overflow:auto}
+.card h2{font:700 32px/1.1 Cinzel,Georgia,serif;margin:0 0 6px}
+.card p{margin:4px 0 12px;color:#6e5640}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lv{text-align:left;padding:14px;min-height:104px;border-radius:14px;background:#6b1f27;color:#fbefd6;border:2px solid #b8913f;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.lvb:nth-child(2) .lv{background:#2e4a32}.lvb:nth-child(3) .lv{background:#23324f}.lvb:nth-child(4) .lv{background:#5a3418}.lvb:nth-child(5) .lv{background:#4a2c52}
+.lv strong{font:700 20px/1.15 Cinzel,Georgia,serif}.lv span{font-size:14px;opacity:.85;font-weight:500}
+.lv em{position:absolute;top:10px;left:14px;font-style:normal;font-size:12px;background:rgba(255,255,255,.22);padding:2px 8px;border-radius:20px}
+.lvb{display:flex;flex-direction:column;gap:4px}
+.lvb .rs{min-height:32px;font-size:13px;font-weight:500;background:transparent;border:0;color:#6e5640;text-decoration:underline;padding:0 4px;align-self:flex-start}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0;font-size:14px}
+.how div{background:#f3e8d4;border-radius:12px;padding:10px 12px}
+.how b{display:block;font-size:13px;color:#6e5640}
+.menuacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.menuacts a{color:#6b3d1e;font-weight:600}
+.card button{background:#f3e8d4;color:#2b1a0f;border-color:#d8c39c}
+.card button.pri{background:#e0b04a;border-color:#e0b04a}
+.stars{font:700 46px/1 Cinzel,Georgia,serif;color:#d99a1a;letter-spacing:6px}
+.fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:12px 0}
+.fin div{background:#f3e8d4;border-radius:12px;padding:10px}.fin small{display:block;color:#6e5640;font-size:13px}.fin b{font:700 21px/1.2 Cinzel,Georgia,serif}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font:600 18px Inter,sans-serif;color:var(--soft)}
+@media(max-width:600px){#hud{padding:6px 8px;gap:2px 10px}#hud h1{display:none}.st b{font-size:16px}.pct{font-size:12px;gap:8px;width:100%;order:3}#hand{max-width:calc(100% - 160px);font-size:13px;bottom:12px}.card{padding:16px}.card h2{font-size:24px}}
+</style>
+</head>
+<body>
+<div id="load">Carregando a biblioteca…</div>
+<script>setTimeout(function(){var l=document.getElementById("load");if(l)l.textContent="Não consegui carregar a biblioteca 3D neste navegador.";},20000)</script>
+<canvas id="gl" aria-label="Biblioteca em 3D vista em primeira pessoa"></canvas>
+<div id="touch"></div>
+<div id="stick"><i></i></div>
+<div id="hud">
+  <h1>Estante V2</h1>
+  <div class="st"><small id="lvName">Escolha um nível</small><b id="stored">0 / 0</b></div>
+  <div class="st"><small>Pontos</small><b id="pts">0</b></div>
+  <div class="pct"><span>Tamanho <b id="p_h">0%</b></span><span>Cor <b id="p_cn">0%</b></span><span>Autor <b id="p_a">0%</b></span><span>Editora <b id="p_e">0%</b></span></div>
+  <div class="acts"><button id="bMenu">Níveis</button></div>
+</div>
+<div id="cross"></div>
+<div id="aim"></div>
+<div id="hand">Mãos vazias</div>
+<div id="help"><kbd>W A S D</kbd> andar · mouse olha · <kbd>clique</kbd> ou <kbd>E</kbd> pega e guarda · <kbd>Q</kbd> solta no chão · <kbd>R</kbd> muda a ordem · <kbd>Esc</kbd> libera o mouse</div>
+<div id="tbtns"><button id="tOrder">Ordem: autor</button><button id="tDrop">Soltar</button><button id="tAct" class="pri">Pegar</button></div>
+<div id="toast"></div>
+
+<div class="ov on" id="ovMenu">
+  <div class="card">
+    <h2>Estante V2</h2>
+    <p>Ande pela biblioteca, pegue os livros espalhados pelo chão e guarde nas prateleiras. Os pontos vêm de guardar todos e de deixar juntos os livros do mesmo tamanho, cor, autor e editora, dentro de cada estante.</p>
+    <div class="levels" id="levels"></div>
+    <div class="how">
+      <div><b>No computador</b>Clique na tela para olhar com o mouse. W A S D andam, clique ou E pega e guarda, Q solta, R muda a ordem dos livros na mão.</div>
+      <div><b>No celular</b>Arraste no lado esquerdo para andar e no direito para olhar. O botão grande pega o livro que estiver na mira e guarda na prateleira.</div>
+      <div><b>Vários de uma vez</b>Você carrega até 12 livros. Ao guardar, eles entram em ordem de autor, editora, cor ou tamanho.</div>
+    </div>
+    <div class="menuacts"><button id="bClose" hidden>Voltar ao jogo</button><a href="../">Abrir a Estante V1</a></div>
+    <p style="font-size:13px;margin-top:10px">Os livros dos níveis são inventados para o jogo. Os seus livros vêm do livros.csv do repositório.</p>
+  </div>
+</div>
+<div class="ov" id="ovFin">
+  <div class="card">
+    <h2>Biblioteca arrumada</h2>
+    <div class="stars" id="fStars"></div>
+    <div class="fin" id="fGrid"></div>
+    <p id="fTxt"></p>
+    <div class="menuacts"><button id="bMore">Continuar arrumando</button><button id="bNext" class="pri">Próximo nível</button><button id="bFinMenu">Níveis</button></div>
+  </div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+{
+const $ = id => document.getElementById(id);
+const HMM = { P: 190, M: 240, G: 300 };
+const HNAME = { P: 'Pequeno', M: 'Médio', G: 'Grande' };
+const COLORS = [['vermelho', '#b8322a'], ['laranja', '#d9772b'], ['amarelo', '#e2b53a'], ['verde', '#3f8a4f'], ['azul', '#2f6db3'], ['roxo', '#6e4a9e'], ['rosa', '#d06a92'], ['marrom', '#7a4b2c'], ['preto', '#26272b'], ['branco', '#e9e6dc'], ['cinza', '#8b9098']];
+const CNAME = Object.fromEntries(COLORS);
+const LEVELS = [
+  { id: 'n1', name: 'Nível 1', n: 100, au: 8, ed: 4 },
+  { id: 'n2', name: 'Nível 2', n: 300, au: 20, ed: 7 },
+  { id: 'n3', name: 'Nível 3', n: 1000, au: 55, ed: 12 },
+  { id: 'nat', name: 'Nível Natália', n: 5000, au: 160, ed: 22 }
+];
+// ---- utilidades ----
+const strip = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const hex2rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgb2hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, f) => rgb2hex(hex2rgb(h).map(v => v * f));
+const lum = h => { const [r, g, b] = hex2rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+function nearest(h) { const c = hex2rgb(h); let best = COLORS[0][0], bd = 1e9; for (const [n, x] of COLORS) { const d = hex2rgb(x).reduce((s, v, i) => s + (v - c[i]) ** 2, 0); if (d < bd) { bd = d; best = n; } } return best; }
+function normColor(v, key) {
+  const s = strip(v);
+  if (s && CNAME[s]) return { cn: s, col: CNAME[s] };
+  const alias = { red: 'vermelho', orange: 'laranja', yellow: 'amarelo', green: 'verde', blue: 'azul', purple: 'roxo', violeta: 'roxo', pink: 'rosa', brown: 'marrom', black: 'preto', white: 'branco', gray: 'cinza', grey: 'cinza', bege: 'branco' };
+  if (alias[s]) return { cn: alias[s], col: CNAME[alias[s]] };
+  const hx = String(v ?? '').trim();
+  if (hex2rgb(hx)) { const full = hx.startsWith('#') ? hx : '#' + hx; return { cn: nearest(full), col: full.toLowerCase() }; }
+  const c = COLORS[hash(key) % COLORS.length]; return { cn: c[0], col: c[1] };
+}
+function normH(v) {
+  const s = strip(v), n = parseFloat(s);
+  if (!isNaN(n) && /^\d/.test(s)) return n < 20 ? 'P' : n < 26 ? 'M' : 'G';
+  if (/^(p|s|peq|small)/.test(s)) return 'P';
+  if (/^(g|l|gra|large|big)/.test(s)) return 'G';
+  return 'M';
+}
+function makeBook(o, i) {
+  const t = String(o.t ?? '').trim() || 'Sem título';
+  const h = normH(o.h), p = Math.max(16, Math.min(3000, parseInt(o.p, 10) || 200));
+  const c = normColor(o.c, t + '|' + (o.a || ''));
+  return { id: i, t, a: String(o.a ?? '').trim() || 'Autor desconhecido', e: String(o.e ?? '').trim() || 'Sem editora', p, h, hh: HMM[h], w: Math.max(8, Math.round(p * 0.055 + 4)), cn: c.cn, col: c.col, dark: shade(c.col, 0.62), ink: lum(c.col) > 0.58 ? '#1d1d1d' : '#f6f2ea', img: o.img || {} };
+}
+
+// ---- livros de exemplo ----
+const FIRST = ['Ana', 'Bruno', 'Clara', 'Davi', 'Elisa', 'Fábio', 'Gabriela', 'Heitor', 'Iara', 'João', 'Lívia', 'Mateus', 'Nina', 'Otávio', 'Paula', 'Rafael', 'Sofia', 'Tiago', 'Úrsula', 'Vítor', 'Yara', 'Zeca', 'Marta', 'Caio', 'Beatriz', 'Renan', 'Teresa', 'Igor', 'Luana', 'Pedro'];
+const LAST = ['Albuquerque', 'Barreto', 'Cardoso', 'Duarte', 'Esteves', 'Fontes', 'Guimarães', 'Holanda', 'Inácio', 'Junqueira', 'Lacerda', 'Machado', 'Nogueira', 'Oliveira', 'Pacheco', 'Queiroz', 'Rezende', 'Sampaio', 'Tavares', 'Valadares', 'Xavier', 'Zanetti', 'Moura', 'Brandão', 'Coutinho', 'Peixoto', 'Leme', 'Bastos'];
+const PUBS = ['Aurora', 'Casa Lume', 'Pedra Azul', 'Vento Sul', 'Quintal', 'Marés', 'Tinta Fresca', 'Farol', 'Ipê', 'Corrupio', 'Sete Mares', 'Arquipélago', 'Cerrado', 'Ponte Velha', 'Lanterna', 'Rio Doce', 'Jabuticaba', 'Papel Pardo', 'Guarita', 'Caravela', 'Goiabeira', 'Maré Alta'];
+const TA = ['O jardim', 'A casa', 'O último verão', 'Cartas', 'Memórias', 'A cidade', 'O mapa', 'Noites', 'A ilha', 'O relógio', 'Histórias', 'O silêncio', 'A estrada', 'O inverno', 'Sombras', 'A janela', 'O caderno', 'Os dias', 'A viagem', 'O segredo'];
+const TB = ['de vidro', 'do norte', 'sem nome', 'das marés', 'de areia', 'perdido', 'do farol', 'de papel', 'azul', 'de outono', 'dos pássaros', 'da serra', 'em chamas', 'do avesso', 'de domingo', 'da avó', 'no quintal', 'sem fim'];
+function sampleBooks(L) {
+  const r = rng(hash(L.id)), pick = a => a[Math.floor(r() * a.length)];
+  const authors = new Set(); while (authors.size < L.au) authors.add(pick(FIRST) + ' ' + pick(LAST));
+  const au = [...authors], pubs = PUBS.slice(0, L.ed);
+  const auPub = au.map(() => pick(pubs));
+  const out = [];
+  for (let i = 0; i < L.n; i++) {
+    const ai = Math.floor(r() * au.length);
+    const x = r(), h = x < 0.3 ? 'P' : x < 0.78 ? 'M' : 'G';
+    out.push(makeBook({ t: pick(TA) + ' ' + pick(TB), a: au[ai], e: r() < 0.8 ? auPub[ai] : pick(pubs), p: Math.round(80 + r() ** 1.6 * 820), h, c: pick(COLORS)[0] }, i));
+  }
+  return out;
+}
+
+function mapKey(h) {
+  const s = strip(h).replace(/[^a-z]/g, '');
+  if (!s) return null;
+  if (s.includes('cor') && !s.includes('capa') || s.includes('color')) return 'c';
+  if (s.includes('contra') || s.includes('back')) return 'contra';
+  if (s.includes('capa') || s.includes('cover')) return 'capa';
+  if (s.includes('lomb') || s.includes('spine')) return 'lomb';
+  if (s.includes('tit') || s === 'nome' || s.includes('title') || s === 'livro') return 't';
+  if (s.includes('aut')) return 'a';
+  if (s.includes('edit') || s.includes('publ')) return 'e';
+  if (s.includes('pag') || s.includes('page')) return 'p';
+  if (s.includes('alt') || s.includes('tam') || s.includes('size') || s.includes('height')) return 'h';
+  return null;
+}
+function records(head, data) {
+  const keys = head.map(mapKey);
+  if (!keys.includes('t')) return null;
+  const out = [];
+  for (const row of data) {
+    const o = { img: {} };
+    keys.forEach((k, i) => {
+      if (!k) return; const v = row[i];
+      if (k === 'capa' || k === 'contra' || k === 'lomb') { if (v instanceof Uint8Array && v.length) o.img[k] = URL.createObjectURL(new Blob([v])); else if (v != null && v !== '') o.img[k] = String(v); }
+      else o[k] = v instanceof Uint8Array ? '' : v;
+    });
+    if (String(o.t ?? '').trim()) out.push(o);
+    if (out.length >= 8000) break;
+  }
+  return out;
+}
+function parseDelimited(text) {
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"' && f === '') q = true;
+    else if (ch === d) { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(c => c.trim() !== '')) out.push(row); row = []; }
+    else f += ch;
+  }
+  row.push(f); if (row.some(c => c.trim() !== '')) out.push(row);
+  return out;
+}
+
+const KEYS = ['h', 'cn', 'a', 'e'];
+const SAVE = 'estante-v2:';
+const ORDERS = [['a', 'autor'], ['e', 'editora'], ['cn', 'cor'], ['h', 'tamanho']];
+const coarse = matchMedia('(pointer: coarse)').matches;
+
+// ---- medidas (metros) ----
+const RW = 0.9, RH = 0.33, ST = 0.022, ROWS = 5, SIDE = 0.03, CWm = RW + 2 * SIDE, GAP = 0.05, CD = 0.32, BASE = 0.1;
+const CHm = BASE + ROWS * (RH + ST) + 0.05, AISLE = 3.3, EYE = 1.6, REACH = 3.2, MAXC = 12;
+
+// ---- cena ----
+const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !coarse });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d0704);
+scene.fog = new THREE.Fog(0x120a06, 7, 30);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.05, 80);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+scene.add(new THREE.HemisphereLight(0xffd9a0, 0x2a140a, 0.55));
+
+function canvasTex(w, h, paint, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  return t;
+}
+const r0 = rng(7);
+const floorTex = canvasTex(512, 512, (g, w, h) => {
+  for (let y = 0; y < h; y += 64) for (let x = -((y / 64) % 2) * 128; x < w; x += 256) {
+    const v = 0.8 + r0() * 0.35; g.fillStyle = `rgb(${68 * v | 0},${40 * v | 0},${22 * v | 0})`; g.fillRect(x, y, 256, 64);
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x, y, 256, 3); g.fillRect(x, y, 3, 64);
+    for (let i = 0; i < 6; i++) { g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(x, y + 6 + r0() * 52, 256, 2); }
+  }
+}, true);
+const stoneTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#1f150f'; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < h; y += 64) for (let x = -((y / 64) % 2) * 64; x < w; x += 128) {
+    const v = 0.75 + r0() * 0.4; g.fillStyle = `rgb(${70 * v | 0},${52 * v | 0},${40 * v | 0})`; g.fillRect(x + 3, y + 3, 122, 58);
+  }
+}, true);
+const rugTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#5c1a1f'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#c9a24a'; g.lineWidth = 18; g.strokeRect(24, 24, w - 48, h - 48);
+  g.lineWidth = 5; g.strokeRect(56, 56, w - 112, h - 112);
+  g.fillStyle = 'rgba(201,162,74,.22)';
+  for (let y = 110; y < h - 90; y += 70) for (let x = 110; x < w - 90; x += 70) { g.beginPath(); g.moveTo(x, y - 18); g.lineTo(x + 18, y); g.lineTo(x, y + 18); g.lineTo(x - 18, y); g.fill(); }
+});
+const spineTex = canvasTex(64, 256, (g, w, h) => {
+  g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#e6c98a';
+  for (const y of [18, 30, h - 36, h - 24]) g.fillRect(0, y, w, 6);
+  const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.25)'); gr.addColorStop(.4, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.25)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+});
+const M = {
+  wood: new THREE.MeshStandardMaterial({ color: 0x5a2c16, roughness: 0.62 }),
+  woodD: new THREE.MeshStandardMaterial({ color: 0x2a1209, roughness: 0.8 }),
+  gold: new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.35, metalness: 0.7 }),
+  candle: new THREE.MeshStandardMaterial({ color: 0xf1e6c8, roughness: 0.9 }),
+  flame: new THREE.MeshBasicMaterial({ color: 0xffd27a }),
+  book: new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.68 })
+};
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+// ---- estado ----
+let books = [], N = 0, lvId = null, lvName = '', world = null;
+let rows = [], loc, FX, FZ, FR, carry = [], orderIx = 0, finished = false, repo = null;
+let inst = null, distinct = {};
+const player = { x: 0, z: 0, yaw: 0, pitch: -0.25 };
+
+function clearWorld() {
+  if (world) { scene.remove(world); world.traverse(o => { if (o.geometry && o.geometry !== BOX) o.geometry.dispose(); }); }
+  if (inst) { scene.remove(inst); inst.dispose(); inst = null; }
+  world = new THREE.Group(); scene.add(world);
+}
+function box(w, h, d, x, y, z, mat, parent) { const m = new THREE.Mesh(BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z); (parent || world).add(m); return m; }
+
+let nCases = 0, lines = 1, perLine = 1, cases = [], rowBox = [], room = null;
+function buildWorld() {
+  clearWorld();
+  const totalW = books.reduce((s, b) => s + b.w, 0);
+  nCases = Math.max(2, Math.ceil(totalW * 1.3 / (RW * ROWS)));
+  lines = Math.max(1, Math.round(Math.sqrt(nCases / 3)));
+  perLine = Math.ceil(nCases / lines);
+  const lineW = perLine * CWm + (perLine - 1) * GAP;
+  cases = []; rowBox = [];
+  for (let ci = 0; ci < nCases; ci++) {
+    const L = Math.floor(ci / perLine), j = ci % perLine;
+    const x0 = -lineW / 2 + j * (CWm + GAP), z0 = -L * AISLE - CD;
+    cases.push({ x0, z0, x1: x0 + CWm, z1: z0 + CD });
+    const cx0 = x0 + CWm / 2, cz = z0 + CD / 2;
+    box(SIDE, CHm, CD, x0 + SIDE / 2, CHm / 2, cz, M.wood);
+    box(SIDE, CHm, CD, x0 + CWm - SIDE / 2, CHm / 2, cz, M.wood);
+    box(CWm, CHm, 0.02, cx0, CHm / 2, z0 + 0.01, M.woodD);
+    box(CWm + 0.04, 0.06, CD + 0.03, cx0, CHm - 0.03, cz + 0.01, M.wood);
+    box(CWm + 0.06, 0.12, CD + 0.05, cx0, CHm + 0.06, cz + 0.01, M.wood);
+    box(CWm + 0.07, 0.018, 0.012, cx0, CHm + 0.02, z0 + CD + 0.04, M.gold);
+    box(CWm, BASE, CD, cx0, BASE / 2, cz, M.woodD);
+    for (let r = 0; r < ROWS; r++) {
+      const yb = BASE + (ROWS - 1 - r) * (RH + ST);
+      box(RW, ST, CD - 0.02, cx0, yb + ST / 2, cz + 0.01, M.wood);
+      box(RW, 0.006, 0.004, cx0, yb + ST - 0.002, z0 + CD + 0.002, M.gold);
+      rowBox.push({ ci, r, x0: x0 + SIDE, y0: yb + ST, z0, z1: z0 + CD, box: new THREE.Box3(new THREE.Vector3(x0 + SIDE, yb + ST, z0), new THREE.Vector3(x0 + SIDE + RW, yb + ST + RH, z0 + CD)) });
+    }
+  }
+  // sala
+  const backZ = -(lines - 1) * AISLE - CD - 1.2;
+  const need = Math.max(0, N * 0.04 - (lines - 1) * lineW * (AISLE - CD - 0.8));
+  const open = Math.max(3.5, Math.min(30, need / (lineW + 2) + 1.5));
+  const frontZ = open + 1;
+  const minX = -lineW / 2 - 2.2, maxX = lineW / 2 + 2.2, H = 4.4;
+  room = { minX, maxX, backZ, frontZ, open, lineW };
+  const W = maxX - minX, D = frontZ - backZ, mx = (minX + maxX) / 2, mz = (frontZ + backZ) / 2;
+  floorTex.repeat.set(W / 3, D / 3);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.75 }));
+  fl.rotation.x = -Math.PI / 2; fl.position.set(mx, 0, mz); world.add(fl);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(lineW + 1, open - 0.4), new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.004, open / 2 + 0.2); world.add(rug);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D), M.woodD); ceil.rotation.x = Math.PI / 2; ceil.position.set(mx, H, mz); world.add(ceil);
+  const wallMat = s => { const t = stoneTex.clone(); t.needsUpdate = true; t.repeat.set(s / 2.5, H / 2.5); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }); };
+  const wall = (len, x, z, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(len, H), wallMat(len)); m.position.set(x, H / 2, z); m.rotation.y = ry; world.add(m); };
+  wall(W, mx, backZ, 0); wall(W, mx, frontZ, Math.PI); wall(D, minX, mz, Math.PI / 2); wall(D, maxX, mz, -Math.PI / 2);
+  // vigas
+  for (let z = backZ + 2; z < frontZ; z += 4) box(W, 0.25, 0.3, mx, H - 0.12, z, M.woodD);
+  // luzes: lustres de velas
+  const spots = [];
+  for (let L = 0; L < lines; L++) spots.push([0, -L * AISLE + 1.4]);
+  spots.push([0, open * 0.6]);
+  if (lineW > 6) { spots.push([-lineW / 3, open * 0.5], [lineW / 3, open * 0.5]); }
+  for (const [x, z] of spots.slice(0, 8)) chandelier(x, z, H);
+  // arandelas nas paredes laterais
+  for (let z = backZ + 1.5; z < frontZ - 0.5; z += 3) { sconce(minX + 0.05, z, 1); sconce(maxX - 0.05, z, -1); }
+}
+function chandelier(x, z, H) {
+  const y = H - 0.9;
+  box(0.02, 0.8, 0.02, x, H - 0.4, z, M.gold);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 8, 28), M.gold); ring.rotation.x = Math.PI / 2; ring.position.set(x, y, z); world.add(ring);
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2, cx = x + Math.cos(a) * 0.42, cz = z + Math.sin(a) * 0.42;
+    box(0.035, 0.14, 0.035, cx, y + 0.08, cz, M.candle);
+    const f = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), M.flame); f.scale.y = 1.8; f.position.set(cx, y + 0.18, cz); world.add(f);
+  }
+  const l = new THREE.PointLight(0xffb062, 9, 13, 1.6); l.position.set(x, y, z); world.add(l);
+}
+function sconce(x, z, dir) {
+  box(0.04, 0.3, 0.04, x + dir * 0.03, 2.0, z, M.gold);
+  box(0.04, 0.16, 0.04, x + dir * 0.06, 2.22, z, M.candle);
+  const f = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), M.flame); f.scale.y = 1.8; f.position.set(x + dir * 0.06, 2.34, z); world.add(f);
+}
+
+// ---- livros como instâncias ----
+const dummy = new THREE.Object3D(), qLay = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2), qYaw = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+const HIDE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -100, 0);
+function makeInstances() {
+  inst = new THREE.InstancedMesh(BOX, M.book, N);
+  inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  const c = new THREE.Color();
+  for (const b of books) { c.set(b.col); inst.setColorAt(b.id, c); }
+  inst.frustumCulled = false;
+  scene.add(inst);
+}
+function setFloorMatrix(id) {
+  const b = books[id];
+  qYaw.setFromAxisAngle(UP, FR[id]);
+  dummy.quaternion.copy(qYaw).multiply(qLay);
+  dummy.position.set(FX[id], b.w / 2 + 0.006, FZ[id]);
+  dummy.scale.set(b.w, b.hh, b.d); dummy.updateMatrix();
+  inst.setMatrixAt(id, dummy.matrix);
+}
+function layoutRow(ri) {
+  const R = rowBox[ri]; let x = R.x0;
+  for (const id of rows[ri]) {
+    const b = books[id];
+    dummy.quaternion.identity(); dummy.position.set(x + b.w / 2, R.y0 + b.hh / 2, R.z1 - b.d / 2 - 0.01);
+    dummy.scale.set(b.w, b.hh, b.d); dummy.updateMatrix(); inst.setMatrixAt(id, dummy.matrix); x += b.w;
+  }
+  inst.instanceMatrix.needsUpdate = true;
+}
+const rowWidth = ri => { let w = 0; for (const id of rows[ri]) w += books[id].w; return w; };
+function insertIndex(ri, wx) {
+  const rel = wx - rowBox[ri].x0; let acc = 0, j = 0;
+  for (const id of rows[ri]) { const w = books[id].w; if (rel < acc + w / 2) return j; acc += w; j++; }
+  return rows[ri].length;
+}
+function insideCase(x, z, m) { for (const c of cases) if (x > c.x0 - m && x < c.x1 + m && z > c.z0 - m && z < c.z1 + m) return true; return false; }
+function floorSpot(r) {
+  for (let k = 0; k < 40; k++) {
+    const x = room.minX + 0.6 + r() * (room.maxX - room.minX - 1.2), z = room.backZ + 0.6 + r() * (room.frontZ - room.backZ - 1.2);
+    if (!insideCase(x, z, 0.35) && Math.hypot(x, z - room.open * 0.75) > 0.7) return [x, z];
+  }
+  return [0, room.open / 2];
+}
+
+// ---- montar nível ----
+function setup(list, id, name, saved) {
+  books = list.map(b => ({ ...b, w: b.w / 1000, hh: b.hh / 1000, d: b.hh / 1000 * 0.68 }));
+  N = books.length; lvId = id; lvName = name;
+  distinct = {}; for (const k of KEYS) distinct[k] = new Set(books.map(b => b[k])).size;
+  buildWorld();
+  rows = Array.from({ length: rowBox.length }, () => []);
+  loc = new Int32Array(N).fill(-1); FX = new Float32Array(N); FZ = new Float32Array(N); FR = new Float32Array(N);
+  carry = []; finished = false;
+  makeInstances();
+  if (!(saved && restore(saved))) {
+    const r = rng(hash(id + N));
+    for (const b of books) { const [x, z] = floorSpot(r); FX[b.id] = x; FZ[b.id] = z; FR[b.id] = r() * Math.PI * 2; }
+  }
+  for (let i = 0; i < N; i++) if (loc[i] === -1) setFloorMatrix(i); else if (loc[i] === -2) inst.setMatrixAt(i, HIDE);
+  for (let ri = 0; ri < rows.length; ri++) if (rows[ri].length) layoutRow(ri);
+  inst.instanceMatrix.needsUpdate = true;
+  player.x = 0; player.z = room.open * 0.75; player.yaw = 0; player.pitch = -0.28;
+  $('lvName').textContent = lvName;
+  updateHand(); changed(false);
+}
+function serial() {
+  return { v: 1, n: N, rows: rows.map(r => r.slice()), carry: carry.slice(),
+    floor: [...Array(N).keys()].filter(i => loc[i] === -1).map(i => [i, Math.round(FX[i] * 1000), Math.round(FZ[i] * 1000), Math.round(FR[i] * 100)]) };
+}
+function restore(s) {
+  try {
+    if (!s || s.n !== N || !Array.isArray(s.rows) || s.rows.length !== rows.length) return false;
+    const seen = new Uint8Array(N); let count = 0;
+    const ok = id => Number.isInteger(id) && id >= 0 && id < N && !seen[id] && (seen[id] = 1, ++count);
+    const R = s.rows.map(r => Array.isArray(r) ? r.filter(ok) : []);
+    const C = (s.carry || []).filter(ok).slice(0, MAXC);
+    const F = (s.floor || []).filter(f => Array.isArray(f) && ok(f[0]));
+    if (count !== N) return false;
+    rows = R; R.forEach((r, i) => r.forEach(id => loc[id] = i));
+    for (const f of F) { loc[f[0]] = -1; FX[f[0]] = f[1] / 1000; FZ[f[0]] = f[2] / 1000; FR[f[0]] = f[3] / 100; }
+    carry = C; for (const id of C) loc[id] = -2;
+    return true;
+  } catch (e) { return false; }
+}
+let saveT = 0;
+function persist() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(SAVE + lvId, JSON.stringify(serial())); } catch (e) { } }, 500); }
+const loadSaved = id => { try { return JSON.parse(localStorage.getItem(SAVE + id) || 'null'); } catch (e) { return null; } };
+
+// ---- ações ----
+function sortIds(ids) {
+  const key = ORDERS[orderIx][0];
+  return ids.slice().sort((p, q) => { const A = books[p], B = books[q]; return String(A[key]).localeCompare(String(B[key]), 'pt') || A.a.localeCompare(B.a, 'pt') || A.t.localeCompare(B.t, 'pt'); });
+}
+function pickFloor(id) {
+  if (carry.length >= MAXC) { toast('Suas mãos estão cheias. Guarde ou solte os livros antes.'); return; }
+  loc[id] = -2; carry.push(id); inst.setMatrixAt(id, HIDE); inst.instanceMatrix.needsUpdate = true; updateHand(); changed();
+}
+function pickShelf(id) {
+  if (carry.length >= MAXC) { toast('Suas mãos estão cheias.'); return; }
+  const ri = loc[id]; rows[ri] = rows[ri].filter(x => x !== id); layoutRow(ri);
+  loc[id] = -2; carry.push(id); inst.setMatrixAt(id, HIDE); inst.instanceMatrix.needsUpdate = true; updateHand(); changed();
+}
+function placeCarry(ri, wx) {
+  if (!carry.length) return;
+  const ids = sortIds(carry), before = rows.map(r => r.slice());
+  rows[ri].splice(insertIndex(ri, wx), 0, ...ids);
+  const touched = new Set([ri]);
+  for (let r = ri; r < rows.length; r++) {
+    let w = rowWidth(r); if (w <= RW + 1e-6) break;
+    if (r + 1 >= rows.length) { rows = before; toast('Não cabe aí. Tente numa prateleira com mais espaço depois dessa.'); return; }
+    const tail = []; while (w > RW + 1e-6) { const b = rows[r].pop(); w -= books[b].w; tail.unshift(b); }
+    rows[r + 1].unshift(...tail); touched.add(r + 1);
+  }
+  rows.forEach((r, i) => r.forEach(id => loc[id] = i));
+  for (const r of touched) layoutRow(r);
+  const n = carry.length; carry = []; updateHand(); changed();
+  toast(n + (n > 1 ? ' livros guardados.' : ' livro guardado.'));
+}
+function dropCarry() {
+  if (!carry.length) return;
+  const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw);
+  carry.forEach((id, i) => {
+    let x = player.x + fx * 0.8 + (Math.random() - 0.5) * 0.5, z = player.z + fz * 0.8 + (Math.random() - 0.5) * 0.5;
+    if (insideCase(x, z, 0.1)) { x = player.x; z = player.z; }
+    FX[id] = Math.max(room.minX + 0.3, Math.min(room.maxX - 0.3, x)); FZ[id] = Math.max(room.backZ + 0.3, Math.min(room.frontZ - 0.3, z)); FR[id] = Math.random() * 6.28;
+    loc[id] = -1; setFloorMatrix(id);
+  });
+  inst.instanceMatrix.needsUpdate = true; carry = []; updateHand(); changed();
+}
+function cycleOrder() { orderIx = (orderIx + 1) % ORDERS.length; updateHand(); toast('Os livros entram em ordem de ' + ORDERS[orderIx][1] + '.'); }
+function updateHand() {
+  const el = $('hand'); el.replaceChildren();
+  if (!carry.length) el.textContent = 'Mãos vazias';
+  else {
+    const b = document.createElement('b'); b.textContent = carry.length + (carry.length > 1 ? ' livros' : ' livro');
+    el.append('Na mão: ', b, ' · ordem por ' + ORDERS[orderIx][1]);
+    const last = books[carry[carry.length - 1]];
+    const d = document.createElement('div'); d.textContent = 'Último: ' + last.t + ' · ' + last.a; d.style.color = 'var(--soft)'; d.style.fontSize = '13px'; el.append(d);
+  }
+  $('tOrder').textContent = 'Ordem: ' + ORDERS[orderIx][1];
+  buildHandStack();
+}
+const handGroup = new THREE.Group(); handGroup.position.set(0.32, -0.3, -0.62); camera.add(handGroup);
+const handMats = new Map();
+function buildHandStack() {
+  handGroup.clear();
+  let y = 0;
+  for (const id of carry) {
+    const b = books[id]; let m = handMats.get(b.col);
+    if (!m) { m = new THREE.MeshStandardMaterial({ color: b.col, map: spineTex, roughness: 0.7 }); handMats.set(b.col, m); }
+    const s = 0.55, mesh = new THREE.Mesh(BOX, m);
+    mesh.scale.set(b.hh * s * 0.7, b.w * s, b.d * s); mesh.position.set(0, y + b.w * s / 2, 0); mesh.rotation.y = 0.4; y += b.w * s; handGroup.add(mesh);
+  }
+}
+
+// ---- pontos ----
+let last = null;
+function score() {
+  const eq = { h: 0, cn: 0, a: 0, e: 0 }; let shelved = 0;
+  for (let ci = 0; ci < nCases; ci++) { let prev = null; for (let r = 0; r < ROWS; r++) for (const id of rows[ci * ROWS + r]) { const b = books[id]; shelved++; if (prev) for (const k of KEYS) if (prev[k] === b[k]) eq[k]++; prev = b; } }
+  const pct = {}; for (const k of KEYS) { const max = N - distinct[k]; pct[k] = max <= 0 ? (shelved === N ? 1 : 0) : Math.min(1, eq[k] / max); }
+  const pS = Math.round(shelved / N * 1000), pC = KEYS.reduce((s, k) => s + Math.round(pct[k] * 250), 0);
+  return { shelved, pct, total: pS + pC };
+}
+function changed(save = true) {
+  const s = score(); last = s;
+  $('stored').textContent = s.shelved.toLocaleString('pt-BR') + ' / ' + N.toLocaleString('pt-BR');
+  $('pts').textContent = s.total.toLocaleString('pt-BR');
+  for (const k of KEYS) $('p_' + k).textContent = Math.round(s.pct[k] * 100) + '%';
+  if (save) persist();
+  if (s.shelved === N && N && !finished && save) { finished = true; setTimeout(showFinish, 400); }
+  if (s.shelved < N) finished = false;
+}
+function showFinish() {
+  const s = last; unlock();
+  const stars = s.total >= 1650 ? 3 : s.total >= 1400 ? 2 : 1;
+  $('fStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  const g = $('fGrid'); g.replaceChildren();
+  for (const [a, b] of [['Pontos', s.total.toLocaleString('pt-BR')], ['Tamanho', Math.round(s.pct.h * 100) + '%'], ['Cor', Math.round(s.pct.cn * 100) + '%'], ['Autor', Math.round(s.pct.a * 100) + '%'], ['Editora', Math.round(s.pct.e * 100) + '%']]) {
+    const d = document.createElement('div'), sm = document.createElement('small'), bb = document.createElement('b'); sm.textContent = a; bb.textContent = b; d.append(sm, bb); g.append(d);
+  }
+  const worst = KEYS.reduce((w, k) => s.pct[k] < s.pct[w] ? k : w, 'h');
+  $('fTxt').textContent = s.total >= 1650 ? 'Tudo guardado e muito bem agrupado.' : 'Todos os livros estão nas prateleiras. Ainda dá para ganhar pontos juntando melhor por ' + { h: 'tamanho', cn: 'cor', a: 'autor', e: 'editora' }[worst] + '.';
+  const i = LEVELS.findIndex(l => l.id === lvId); $('bNext').hidden = !(i >= 0 && i < LEVELS.length - 1);
+  openOv('ovFin');
+}
+
+// ---- mira ----
+const ray = new THREE.Raycaster(), V0 = new THREE.Vector2(0, 0), hitP = new THREE.Vector3();
+const outline = new THREE.LineSegments(new THREE.EdgesGeometry(BOX), new THREE.LineBasicMaterial({ color: 0xffd36a }));
+outline.matrixAutoUpdate = false; outline.visible = false; scene.add(outline);
+const marker = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: 0xffd36a })); marker.visible = false; scene.add(marker);
+let aim = null; const tmpM = new THREE.Matrix4(), sc = new THREE.Matrix4().makeScale(1.06, 1.03, 1.06);
+function updateAim() {
+  aim = null; outline.visible = false; marker.visible = false;
+  if (!inst) return;
+  ray.setFromCamera(V0, camera); ray.far = REACH;
+  const hits = ray.intersectObject(inst, false);
+  let bh = hits.length ? hits[0] : null;
+  let rh = null;
+  for (let ri = 0; ri < rowBox.length; ri++) {
+    const p = ray.ray.intersectBox(rowBox[ri].box, hitP);
+    if (p) { const d = p.distanceTo(ray.ray.origin); if (d <= REACH && (!rh || d < rh.d)) rh = { ri, d, x: p.x }; }
+  }
+  if (bh && (!rh || bh.distance <= rh.d + 0.05)) {
+    const id = bh.instanceId, onShelf = loc[id] >= 0;
+    if (carry.length && onShelf) aim = { type: 'row', ri: loc[id], x: bh.point.x };
+    else aim = { type: 'book', id, onShelf };
+  } else if (rh && carry.length) aim = { type: 'row', ri: rh.ri, x: rh.x };
+  const lab = $('aim');
+  if (!aim) { lab.style.display = 'none'; $('cross').classList.remove('on'); $('tAct').textContent = carry.length ? 'Guardar' : 'Pegar'; return; }
+  $('cross').classList.add('on'); lab.style.display = 'block';
+  if (aim.type === 'book') {
+    const b = books[aim.id];
+    inst.getMatrixAt(aim.id, tmpM); outline.matrix.copy(tmpM).multiply(sc); outline.visible = true;
+    lab.textContent = b.t + ' · ' + b.a + ' · ' + b.e + ' · ' + HNAME[b.h] + ', ' + b.cn + (aim.onShelf ? ' (na estante)' : '');
+    $('tAct').textContent = 'Pegar';
+  } else {
+    const R = rowBox[aim.ri], idx = insertIndex(aim.ri, aim.x); let acc = 0; for (let j = 0; j < idx; j++) acc += books[rows[aim.ri][j]].w;
+    marker.scale.set(0.008, RH * 0.9, 0.01); marker.position.set(R.x0 + acc, R.y0 + RH * 0.45, R.z1 + 0.005); marker.visible = true;
+    lab.textContent = 'Guardar ' + carry.length + (carry.length > 1 ? ' livros' : ' livro') + ' aqui, em ordem de ' + ORDERS[orderIx][1];
+    $('tAct').textContent = 'Guardar';
+  }
+}
+function act() {
+  if (!aim) { if (carry.length) toast('Mire numa prateleira para guardar, ou solte os livros no chão.'); return; }
+  if (aim.type === 'book') aim.onShelf ? pickShelf(aim.id) : pickFloor(aim.id);
+  else placeCarry(aim.ri, aim.x);
+}
+
+// ---- controles ----
+const keys = new Set(); let locked = false;
+const cv = $('gl');
+addEventListener('keydown', e => {
+  if (menuOpen()) return;
+  keys.add(e.code);
+  if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); act(); }
+  if (e.code === 'KeyQ') dropCarry();
+  if (e.code === 'KeyR') cycleOrder();
+});
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+let noLock = false, dragged = false;
+cv.addEventListener('click', () => {
+  if (coarse || menuOpen()) return;
+  if (dragged) { dragged = false; return; }
+  if (!locked && !noLock) { try { const p = cv.requestPointerLock(); if (p && p.catch) p.catch(() => { noLock = true; }); } catch (e) { noLock = true; } }
+  else act();
+});
+document.addEventListener('pointerlockerror', () => { noLock = true; });
+document.addEventListener('pointerlockchange', () => { locked = document.pointerLockElement === cv; $('help').style.opacity = locked ? 0.55 : 1; });
+document.addEventListener('mousemove', e => { if (!locked) return; look(e.movementX, e.movementY, 0.0022); });
+// arrastar com o mouse também olha, para quem não usar a trava do mouse
+let mdrag = null;
+cv.addEventListener('mousedown', e => { if (!locked && !coarse) mdrag = { x: e.clientX, y: e.clientY, m: false }; });
+addEventListener('mousemove', e => { if (!mdrag) return; const dx = e.clientX - mdrag.x, dy = e.clientY - mdrag.y; if (Math.abs(dx) + Math.abs(dy) > 3) mdrag.m = true; look(dx, dy, 0.004); mdrag.x = e.clientX; mdrag.y = e.clientY; });
+addEventListener('mouseup', () => { if (mdrag && mdrag.m) dragged = true; mdrag = null; });
+function look(dx, dy, s) { player.yaw -= dx * s; player.pitch = Math.max(-1.45, Math.min(1.3, player.pitch - dy * s)); }
+function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
+
+// toque: esquerda anda, direita olha
+const touch = $('touch'), stick = $('stick'), knob = stick.firstElementChild;
+let mv = null, lk = null; const joy = { x: 0, y: 0 };
+if (coarse) {
+  touch.style.display = 'block'; $('tbtns').style.display = 'flex'; $('help').style.display = 'none';
+  touch.addEventListener('pointerdown', e => {
+    touch.setPointerCapture(e.pointerId);
+    if (e.clientX < innerWidth / 2 && !mv) { mv = { id: e.pointerId, x: e.clientX, y: e.clientY }; stick.style.display = 'block'; stick.style.left = (e.clientX - 60) + 'px'; stick.style.top = (e.clientY - 60) + 'px'; knob.style.transform = ''; }
+    else if (!lk) lk = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  });
+  touch.addEventListener('pointermove', e => {
+    if (mv && e.pointerId === mv.id) {
+      let dx = e.clientX - mv.x, dy = e.clientY - mv.y; const L = Math.hypot(dx, dy), m = 50;
+      if (L > m) { dx *= m / L; dy *= m / L; }
+      joy.x = dx / m; joy.y = dy / m; knob.style.transform = `translate(${dx}px,${dy}px)`;
+    } else if (lk && e.pointerId === lk.id) { look(e.clientX - lk.x, e.clientY - lk.y, 0.006); lk.x = e.clientX; lk.y = e.clientY; }
+  });
+  const end = e => { if (mv && e.pointerId === mv.id) { mv = null; joy.x = joy.y = 0; stick.style.display = 'none'; } if (lk && e.pointerId === lk.id) lk = null; };
+  touch.addEventListener('pointerup', end); touch.addEventListener('pointercancel', end);
+}
+$('tAct').onclick = act; $('tDrop').onclick = dropCarry; $('tOrder').onclick = cycleOrder;
+
+function move(dt) {
+  let f = 0, s = 0;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
+  if (keys.has('KeyD')) s += 1;
+  if (keys.has('KeyA')) s -= 1;
+  if (keys.has('ArrowLeft')) player.yaw += 1.8 * dt;
+  if (keys.has('ArrowRight')) player.yaw -= 1.8 * dt;
+  f -= joy.y; s += joy.x;
+  const L = Math.hypot(f, s); if (L > 1) { f /= L; s /= L; }
+  const sp = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3.6 : 2.2) * dt;
+  const sy = Math.sin(player.yaw), cy = Math.cos(player.yaw);
+  let nx = player.x + (-sy * f + cy * s) * sp, nz = player.z + (-cy * f - sy * s) * sp;
+  const R = 0.28;
+  for (const c of cases) {
+    if (nx > c.x0 - R && nx < c.x1 + R && nz > c.z0 - R && nz < c.z1 + R) {
+      const px = Math.min(nx - (c.x0 - R), (c.x1 + R) - nx), pz = Math.min(nz - (c.z0 - R), (c.z1 + R) - nz);
+      if (px < pz) nx = nx - (c.x0 - R) < (c.x1 + R) - nx ? c.x0 - R : c.x1 + R;
+      else nz = nz - (c.z0 - R) < (c.z1 + R) - nz ? c.z0 - R : c.z1 + R;
+    }
+  }
+  player.x = Math.max(room.minX + R, Math.min(room.maxX - R, nx)); player.z = Math.max(room.backZ + R, Math.min(room.frontZ - R, nz));
+}
+
+// ---- laço ----
+let lastT = performance.now(), frame = 0;
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000); lastT = t;
+  if (N && !menuOpen()) {
+    move(dt);
+    const bob = (keys.size || joy.x || joy.y) ? Math.sin(t / 140) * 0.015 : 0;
+    camera.position.set(player.x, EYE + bob, player.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
+    if (frame++ % 2 === 0) updateAim();
+  }
+  if (N) renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---- menus ----
+const menuOpen = () => !!document.querySelector('.ov.on');
+function openOv(id) { closeOv(); $(id).classList.add('on'); unlock(); }
+function closeOv() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('on'); }
+function allLevels() { const L = LEVELS.slice(); if (repo) L.push({ id: 'repo', name: 'Minha estante', n: repo.length }); return L; }
+function renderMenu() {
+  const box = $('levels'); box.replaceChildren();
+  for (const L of allLevels()) {
+    const w = document.createElement('div'); w.className = 'lvb';
+    const b = document.createElement('button'); b.className = 'lv';
+    const sv = loadSaved(L.id), has = sv && sv.n === L.n;
+    if (has) { const em = document.createElement('em'); const done = sv.rows.reduce((s, r) => s + r.length, 0); em.textContent = done.toLocaleString('pt-BR') + ' guardados'; b.append(em); }
+    const s = document.createElement('strong'); s.textContent = L.name; const sp = document.createElement('span'); sp.textContent = L.n.toLocaleString('pt-BR') + ' livros';
+    b.append(s, sp); b.onclick = () => start(L.id, false); w.append(b);
+    if (has) { const r = document.createElement('button'); r.className = 'rs'; r.textContent = 'Recomeçar'; r.onclick = () => start(L.id, true); w.append(r); }
+    box.append(w);
+  }
+  $('bClose').hidden = !N;
+}
+function start(id, fresh) {
+  closeOv();
+  if (fresh) { try { localStorage.removeItem(SAVE + id); } catch (e) { } }
+  const saved = fresh ? null : loadSaved(id);
+  const list = id === 'repo' ? repo.map((o, i) => makeBook(o, i)) : sampleBooks(LEVELS.find(l => l.id === id));
+  setup(list, id, id === 'repo' ? 'Minha estante' : LEVELS.find(l => l.id === id).name, saved);
+  if (!coarse) toast('Clique na tela para olhar com o mouse.');
+}
+$('bMenu').onclick = () => { renderMenu(); openOv('ovMenu'); };
+$('bClose').onclick = closeOv;
+$('bMore').onclick = closeOv;
+$('bFinMenu').onclick = () => { renderMenu(); openOv('ovMenu'); };
+$('bNext').onclick = () => { const i = LEVELS.findIndex(l => l.id === lvId); if (i >= 0 && i < LEVELS.length - 1) start(LEVELS[i + 1].id, false); };
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2600); }
+
+async function loadRepo() {
+  try {
+    const r = await fetch('../livros.csv', { cache: 'no-cache' }); if (!r.ok) return;
+    const t = parseDelimited(await r.text()); if (t.length < 2) return;
+    const out = records(t[0], t.slice(1)); if (!out || !out.length) return;
+    repo = out.map(o => ({ t: o.t, a: o.a, e: o.e, p: o.p, h: o.h, c: o.c, img: {} }));
+    if ($('ovMenu').classList.contains('on')) renderMenu();
+  } catch (e) { }
+}
+$('load').remove();
+renderMenu(); loadRepo();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
