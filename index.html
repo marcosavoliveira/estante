@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estante</title>
+<meta name="claude:search" content="Jogo de organizar estantes: os livros começam espalhados no chão e o jogador arrasta cada um para as prateleiras. A pontuação cresce com todos guardados e com sequências de livros do mesmo tamanho, cor, autor e editora. Tem quatro níveis, de 100 a 5000 livros, e aceita livros próprios vindos de uma planilha, de um arquivo CSV ou de um banco SQLite. Visual de sala com estantes de madeira, parede verde-escura e piso de tacos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bar:light-dark(#173b3f,#0e2427);--barInk:#f3efe6;--barSoft:light-dark(#a9c7c4,#86a8a5);
+--panel:light-dark(#ffffff,#16201f);--ink:light-dark(#1b2422,#e9eeec);--soft:light-dark(#5b6764,#9fb0ac);
+--line:light-dark(#d9dfdc,#2c3a38);--acc:#ffc93c;--accInk:#2a2100;--btn:light-dark(#eef2f0,#22302e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bar);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto 1fr;height:100dvh}
+button,select,input,textarea{font:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px;background:var(--btn);color:var(--ink);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);color:var(--accInk)}
+button.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+header{background:var(--bar);color:var(--barInk);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px}
+header h1{font:700 26px/1.05 Literata,Georgia,serif;margin:0}
+#lvName{color:var(--barSoft);font-weight:600}
+.hud{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;flex:1 1 420px}
+.big{font:700 22px/1 Literata,Georgia,serif}
+.stat small{display:block;color:var(--barSoft);font-size:13px}
+.bars{display:flex;flex-wrap:wrap;gap:8px 14px}
+.bar{width:92px}
+.bar small{display:flex;justify-content:space-between;color:var(--barSoft);font-size:13px}
+.bar i{display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i b{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+header .acts{display:flex;gap:8px;margin-inline-start:auto}
+header .acts button{background:rgba(255,255,255,.12);color:var(--barInk)}
+main{position:relative;overflow:hidden;touch-action:none}
+canvas{display:block;width:100%;height:100%;cursor:grab}
+canvas.drag{cursor:grabbing}canvas.hand{cursor:pointer}
+.tools{position:absolute;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;max-width:calc(100% - 24px)}
+.tools button{background:var(--panel);box-shadow:0 2px 8px rgba(0,0,0,.25);min-width:44px}
+.tools button[aria-pressed=true]{background:var(--acc);color:var(--accInk)}
+#info{position:absolute;left:12px;bottom:12px;width:min(340px,calc(100% - 24px));background:var(--panel);border-radius:14px;padding:14px;box-shadow:0 4px 18px rgba(0,0,0,.3);display:none}
+#info.on{display:block}
+#info h3{font:700 19px/1.15 Literata,Georgia,serif;margin:0 0 2px}
+#info p{margin:0;color:var(--soft);font-size:14px}
+#info .row{display:flex;gap:12px;align-items:flex-start}
+#thumbs{display:flex;gap:4px;flex:none}
+#thumbs img,#thumbs .sw{height:86px;border-radius:3px;object-fit:cover;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+#thumbs .sw{width:58px}
+#info .meta{display:grid;grid-template-columns:auto 1fr;gap:0 10px;font-size:14px;margin-top:6px}
+#info .meta span:nth-child(odd){color:var(--soft)}
+#info .sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+#info select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 8px}
+#selCount{font-size:14px;color:var(--soft);width:100%}
+#tip{position:absolute;pointer-events:none;background:rgba(10,20,20,.88);color:#fff;font-size:13px;padding:4px 8px;border-radius:6px;display:none;max-width:260px}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,24,24,.82);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;max-width:calc(100% - 24px);text-align:center}
+#toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:#2a1d0f;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;display:none}
+.ov{position:absolute;inset:0;background:rgba(8,20,20,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov.on{display:flex}
+.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:22px;width:min(760px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.card h2{font:700 34px/1.05 Literata,Georgia,serif;margin:0 0 6px}
+.card p{margin:4px 0 14px;color:var(--soft)}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.lv{position:relative;text-align:left;padding:14px;min-height:118px;border-radius:14px;background:#2b5a5e;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
+.lv:nth-child(2){background:#7a4b2c}.lv:nth-child(3){background:#2f6db3}.lv:nth-child(4){background:#6e4a9e}.lv:nth-child(5){background:#3f8a4f}
+.lv strong{font:700 22px/1.1 Literata,Georgia,serif}
+.lv span{font-size:14px;opacity:.85;font-weight:500}
+.lv em{position:absolute;top:10px;left:14px;font-style:normal;font-size:12px;background:rgba(255,255,255,.22);padding:2px 8px;border-radius:20px}
+.lvbox{display:flex;flex-direction:column;gap:4px}
+.lvbox .reset{min-height:32px;font-size:13px;font-weight:500;background:transparent;color:var(--soft);text-decoration:underline;padding:0 4px;align-self:flex-start}
+.menuacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 14px}
+.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk)}
+.pane{display:none}.pane.on{display:block}
+label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
+input[type=text],textarea{width:100%;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--panel);color:var(--ink)}
+textarea{min-height:130px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+input[type=file]{font-size:15px;max-width:100%}
+.note{font-size:14px;color:var(--soft);margin:8px 0}
+.status{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--btn);font-size:15px;display:none}
+.status.on{display:block}
+.status.bad{background:light-dark(#fde7e4,#3a1f1c)}
+pre{overflow-x:auto;background:var(--btn);padding:10px;border-radius:10px;font-size:13px;margin:6px 0}
+.cols{font-size:14px;color:var(--soft)}
+.cols b{color:var(--ink)}
+.stars{font:700 48px/1 Literata,Georgia,serif;color:#e2a91a;letter-spacing:6px;margin:6px 0}
+.fin{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0}
+.fin div{background:var(--btn);border-radius:12px;padding:10px}
+.fin small{display:block;color:var(--soft);font-size:13px}
+.fin b{font:700 22px/1.2 Literata,Georgia,serif}
+@media(max-width:600px){header h1{font-size:22px}.bar{width:74px}.card{padding:16px}.card h2{font-size:28px}#info{bottom:auto;top:12px}}
+@media(prefers-reduced-motion:reduce){.bar i b{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Estante</h1>
+  <div class="hud">
+    <div class="stat"><small id="lvName">Escolha um nível</small><span class="big" id="stored">0 / 0</span></div>
+    <div class="stat"><small>Pontos</small><span class="big" id="pts">0</span></div>
+    <div class="bars">
+      <div class="bar"><small><span>Tamanho</span><span id="t_h">0%</span></small><i><b id="b_h"></b></i></div>
+      <div class="bar"><small><span>Cor</span><span id="t_cn">0%</span></small><i><b id="b_cn"></b></i></div>
+      <div class="bar"><small><span>Autor</span><span id="t_a">0%</span></small><i><b id="b_a"></b></i></div>
+      <div class="bar"><small><span>Editora</span><span id="t_e">0%</span></small><i><b id="b_e"></b></i></div>
+    </div>
+  </div>
+  <div class="acts"><button id="bMenu">Níveis</button><button id="bData">Meus livros</button></div>
+</header>
+<main id="main">
+  <canvas id="cv" aria-label="Sala com estantes e livros no chão"></canvas>
+  <div id="hint">Arraste os livros do chão para as prateleiras. Clique duas vezes num livro para selecionar os parecidos.</div>
+  <div id="tip"></div>
+  <div id="toast"></div>
+  <section id="info" aria-live="polite">
+    <div class="row">
+      <div id="thumbs"></div>
+      <div>
+        <h3 id="iT"></h3>
+        <p id="iA"></p>
+        <div class="meta">
+          <span>Editora</span><span id="iE"></span>
+          <span>Páginas</span><span id="iP"></span>
+          <span>Tamanho</span><span id="iH"></span>
+          <span>Cor</span><span id="iC"></span>
+        </div>
+      </div>
+    </div>
+    <div class="sel">
+      <span id="selCount"></span>
+      <select id="simAttr" aria-label="Agrupar por">
+        <option value="a">por autor</option><option value="e">por editora</option><option value="cn">por cor</option><option value="h">por tamanho</option>
+      </select>
+      <button id="bSim">Selecionar parecidos</button>
+      <button id="bPut" class="pri">Guardar seleção</button>
+      <button id="bClr" class="ghost">Limpar</button>
+    </div>
+  </section>
+  <div class="tools">
+    <button id="bMulti" aria-pressed="false" title="Tocar para juntar vários livros">Vários</button>
+    <button id="bUndo" title="Desfazer (Ctrl+Z)">Desfazer</button>
+    <button id="bShelf">Estantes</button>
+    <button id="bFloor">Chão</button>
+    <button id="bAll">Tudo</button>
+    <button id="bOut" aria-label="Afastar">−</button>
+    <button id="bIn" aria-label="Aproximar">+</button>
+  </div>
+
+  <div class="ov" id="ovMenu">
+    <div class="card">
+      <h2>Arrume a estante</h2>
+      <p>Os livros estão no chão. Guarde todos nas prateleiras e ganhe pontos por manter juntos os do mesmo tamanho, cor, autor e editora.</p>
+      <div class="levels" id="levels"></div>
+      <div class="menuacts"><button id="bMenuData">Carregar meus livros</button><button id="bMenuClose" class="ghost">Voltar ao jogo</button></div>
+      <p class="note">Os livros dos níveis são inventados para o jogo.</p>
+    </div>
+  </div>
+
+  <div class="ov" id="ovData">
+    <div class="card">
+      <h2>Meus livros</h2>
+      <p>Traga a sua lista com estas colunas, nesta ordem ou em qualquer outra:</p>
+      <p class="cols"><b>titulo</b>, <b>autor</b>, <b>editora</b>, <b>paginas</b>, <b>altura</b> (P, M ou G), <b>cor</b> (nome ou #hex), <b>capa</b>, <b>contracapa</b>, <b>lombada</b> (nomes dos arquivos de imagem)</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-p="pSheet" aria-selected="true">Google Sheets</button>
+        <button role="tab" data-p="pPaste" aria-selected="false">Colar</button>
+        <button role="tab" data-p="pFile" aria-selected="false">CSV ou SQLite</button>
+        <button role="tab" data-p="pImg" aria-selected="false">Imagens</button>
+      </div>
+      <div class="pane on" id="pSheet">
+        <div id="sheetOk">
+          <label for="sLink">Link ou id da planilha</label>
+          <input type="text" id="sLink" placeholder="https://docs.google.com/spreadsheets/d/…" autocomplete="off">
+          <label for="sTab">Nome da aba (opcional)</label>
+          <input type="text" id="sTab" placeholder="Livros" autocomplete="off">
+          <div class="menuacts"><button id="bSheet" class="pri">Ler planilha</button></div>
+          <p class="note">A leitura usa o seu Google Sheets conectado ao Claude, e na primeira vez ele pede a sua permissão.</p>
+        </div>
+        <p class="note" id="sheetNo" hidden>A leitura direta do Google Sheets só funciona quando o jogo é aberto dentro do Claude. No Sheets, selecione as células com o cabeçalho, copie e cole na aba Colar.</p>
+      </div>
+      <div class="pane" id="pPaste">
+        <label for="pTxt">Cole aqui as linhas copiadas do Sheets, ou um CSV</label>
+        <textarea id="pTxt" spellcheck="false"></textarea>
+        <div class="menuacts"><button id="bPaste" class="pri">Usar estas linhas</button><button id="bTpl">Copiar modelo</button></div>
+        <pre id="tpl"></pre>
+        <p class="note">O modelo copia com tabulação, então ao colar no Sheets cada coluna cai no seu lugar.</p>
+      </div>
+      <div class="pane" id="pFile">
+        <label for="fData">Arquivo .csv, .tsv ou banco SQLite (.db, .sqlite)</label>
+        <input type="file" id="fData" accept=".csv,.tsv,.txt,.db,.sqlite,.sqlite3,text/csv">
+        <p class="note">No SQLite, uso a tabela <b>livros</b> ou a primeira que houver. As colunas capa, contracapa e lombada podem ter o nome do arquivo ou a própria imagem (BLOB).</p>
+      </div>
+      <div class="pane" id="pImg">
+        <label for="fImg">Imagens das capas, contracapas e lombadas</label>
+        <input type="file" id="fImg" accept="image/*" multiple>
+        <p class="note">Escolha todos os arquivos de uma vez. Eu ligo cada imagem ao livro pelo nome do arquivo escrito na planilha. Links de imagem da internet não abrem nesta página.</p>
+      </div>
+      <div class="status" id="dStat"></div>
+      <div class="menuacts"><button id="bPlayMine" class="pri" disabled>Jogar com meus livros</button><button id="bDataClose" class="ghost">Fechar</button></div>
+    </div>
+  </div>
+
+  <div class="ov" id="ovFin">
+    <div class="card">
+      <h2>Estante arrumada</h2>
+      <div class="stars" id="fStars"></div>
+      <div class="fin" id="fGrid"></div>
+      <p id="fTxt"></p>
+      <div class="menuacts"><button id="bFinMore" class="ghost">Continuar arrumando</button><button id="bFinNext" class="pri">Próximo nível</button><button id="bFinMenu">Níveis</button></div>
+    </div>
+  </div>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cv = $('cv'), cx = cv.getContext('2d'), main = $('main');
+
+// ---- constantes do mundo (milímetros) ----
+const FR = 30, ST = 22, RW = 900, RH = 330, ROWS = 5, CW = RW + 2 * FR, CH = FR + ROWS * (RH + ST), GX = 90, GY = 280;
+const HMM = { P: 190, M: 240, G: 300 };
+const HNAME = { P: 'Pequeno', M: 'Médio', G: 'Grande' };
+const COLORS = [['vermelho', '#b8322a'], ['laranja', '#d9772b'], ['amarelo', '#e2b53a'], ['verde', '#3f8a4f'], ['azul', '#2f6db3'], ['roxo', '#6e4a9e'], ['rosa', '#d06a92'], ['marrom', '#7a4b2c'], ['preto', '#26272b'], ['branco', '#e9e6dc'], ['cinza', '#8b9098']];
+const CNAME = Object.fromEntries(COLORS);
+const LEVELS = [
+  { id: 'n1', name: 'Nível 1', n: 100, au: 8, ed: 4 },
+  { id: 'n2', name: 'Nível 2', n: 300, au: 20, ed: 7 },
+  { id: 'n3', name: 'Nível 3', n: 1000, au: 55, ed: 12 },
+  { id: 'nat', name: 'Nível Natália', n: 5000, au: 160, ed: 22 }
+];
+const KEYS = ['h', 'cn', 'a', 'e'];
+const SAVE = 'estante-v1:';
+
+// ---- utilidades ----
+const strip = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const hex2rgb = h => { const m = /^#?([0-9a-f]{6})$/i.exec(h); if (!m) return null; const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const rgb2hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (h, f) => rgb2hex(hex2rgb(h).map(v => v * f));
+const lum = h => { const [r, g, b] = hex2rgb(h); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+function nearest(h) { const c = hex2rgb(h); let best = COLORS[0][0], bd = 1e9; for (const [n, x] of COLORS) { const d = hex2rgb(x).reduce((s, v, i) => s + (v - c[i]) ** 2, 0); if (d < bd) { bd = d; best = n; } } return best; }
+function normColor(v, key) {
+  const s = strip(v);
+  if (s && CNAME[s]) return { cn: s, col: CNAME[s] };
+  const alias = { red: 'vermelho', orange: 'laranja', yellow: 'amarelo', green: 'verde', blue: 'azul', purple: 'roxo', violeta: 'roxo', pink: 'rosa', brown: 'marrom', black: 'preto', white: 'branco', gray: 'cinza', grey: 'cinza', bege: 'branco' };
+  if (alias[s]) return { cn: alias[s], col: CNAME[alias[s]] };
+  const hx = String(v ?? '').trim();
+  if (hex2rgb(hx)) { const full = hx.startsWith('#') ? hx : '#' + hx; return { cn: nearest(full), col: full.toLowerCase() }; }
+  const c = COLORS[hash(key) % COLORS.length]; return { cn: c[0], col: c[1] };
+}
+function normH(v) {
+  const s = strip(v), n = parseFloat(s);
+  if (!isNaN(n) && /^\d/.test(s)) return n < 20 ? 'P' : n < 26 ? 'M' : 'G';
+  if (/^(p|s|peq|small)/.test(s)) return 'P';
+  if (/^(g|l|gra|large|big)/.test(s)) return 'G';
+  return 'M';
+}
+function makeBook(o, i) {
+  const t = String(o.t ?? '').trim() || 'Sem título';
+  const h = normH(o.h), p = Math.max(16, Math.min(3000, parseInt(o.p, 10) || 200));
+  const c = normColor(o.c, t + '|' + (o.a || ''));
+  return { id: i, t, a: String(o.a ?? '').trim() || 'Autor desconhecido', e: String(o.e ?? '').trim() || 'Sem editora', p, h, hh: HMM[h], w: Math.max(8, Math.round(p * 0.055 + 4)), cn: c.cn, col: c.col, dark: shade(c.col, 0.62), ink: lum(c.col) > 0.58 ? '#1d1d1d' : '#f6f2ea', img: o.img || {} };
+}
+
+// ---- livros de exemplo ----
+const FIRST = ['Ana', 'Bruno', 'Clara', 'Davi', 'Elisa', 'Fábio', 'Gabriela', 'Heitor', 'Iara', 'João', 'Lívia', 'Mateus', 'Nina', 'Otávio', 'Paula', 'Rafael', 'Sofia', 'Tiago', 'Úrsula', 'Vítor', 'Yara', 'Zeca', 'Marta', 'Caio', 'Beatriz', 'Renan', 'Teresa', 'Igor', 'Luana', 'Pedro'];
+const LAST = ['Albuquerque', 'Barreto', 'Cardoso', 'Duarte', 'Esteves', 'Fontes', 'Guimarães', 'Holanda', 'Inácio', 'Junqueira', 'Lacerda', 'Machado', 'Nogueira', 'Oliveira', 'Pacheco', 'Queiroz', 'Rezende', 'Sampaio', 'Tavares', 'Valadares', 'Xavier', 'Zanetti', 'Moura', 'Brandão', 'Coutinho', 'Peixoto', 'Leme', 'Bastos'];
+const PUBS = ['Aurora', 'Casa Lume', 'Pedra Azul', 'Vento Sul', 'Quintal', 'Marés', 'Tinta Fresca', 'Farol', 'Ipê', 'Corrupio', 'Sete Mares', 'Arquipélago', 'Cerrado', 'Ponte Velha', 'Lanterna', 'Rio Doce', 'Jabuticaba', 'Papel Pardo', 'Guarita', 'Caravela', 'Goiabeira', 'Maré Alta'];
+const TA = ['O jardim', 'A casa', 'O último verão', 'Cartas', 'Memórias', 'A cidade', 'O mapa', 'Noites', 'A ilha', 'O relógio', 'Histórias', 'O silêncio', 'A estrada', 'O inverno', 'Sombras', 'A janela', 'O caderno', 'Os dias', 'A viagem', 'O segredo'];
+const TB = ['de vidro', 'do norte', 'sem nome', 'das marés', 'de areia', 'perdido', 'do farol', 'de papel', 'azul', 'de outono', 'dos pássaros', 'da serra', 'em chamas', 'do avesso', 'de domingo', 'da avó', 'no quintal', 'sem fim'];
+function sampleBooks(L) {
+  const r = rng(hash(L.id)), pick = a => a[Math.floor(r() * a.length)];
+  const authors = new Set(); while (authors.size < L.au) authors.add(pick(FIRST) + ' ' + pick(LAST));
+  const au = [...authors], pubs = PUBS.slice(0, L.ed);
+  const auPub = au.map(() => pick(pubs));
+  const out = [];
+  for (let i = 0; i < L.n; i++) {
+    const ai = Math.floor(r() * au.length);
+    const x = r(), h = x < 0.3 ? 'P' : x < 0.78 ? 'M' : 'G';
+    out.push(makeBook({ t: pick(TA) + ' ' + pick(TB), a: au[ai], e: r() < 0.8 ? auPub[ai] : pick(pubs), p: Math.round(80 + r() ** 1.6 * 820), h, c: pick(COLORS)[0] }, i));
+  }
+  return out;
+}
+
+// ---- estado do jogo ----
+let books = [], N = 0, lvId = null, lvName = '';
+let nCases = 0, cols = 1, nRows = 0, rows = [], loc, FX, FY, FRo, floorOrder = [];
+let floorX = 0, floorY = 0, floorW = 0, floorH = 0, wallW = 0, wallH = 0;
+let distinct = {}, sel = new Set(), focus = -1, undoStack = [], finished = false, mine = null, mineImgs = 0;
+const cam = { x: 0, y: 0, s: 0.2 };
+let W = 0, H = 0, dpr = 1;
+
+function setupWorld(list, id, name, saved) {
+  books = list; N = list.length; lvId = id; lvName = name;
+  const totalW = books.reduce((s, b) => s + b.w, 0);
+  nCases = Math.max(2, Math.ceil(totalW * 1.3 / (RW * ROWS)));
+  cols = Math.min(nCases, Math.max(2, Math.round(Math.sqrt(nCases * 2.2))));
+  const caseRows = Math.ceil(nCases / cols);
+  nRows = nCases * ROWS;
+  wallW = cols * CW + (cols - 1) * GX; wallH = caseRows * CH + (caseRows - 1) * GY;
+  floorW = Math.max(wallW, 2600); floorX = (wallW - floorW) / 2; floorY = wallH + 260;
+  floorH = Math.max(1500, N * 170 * 240 * 0.9 / floorW + 500);
+  rows = Array.from({ length: nRows }, () => []);
+  loc = new Int32Array(N).fill(-1); FX = new Float32Array(N); FY = new Float32Array(N); FRo = new Float32Array(N);
+  floorOrder = [];
+  distinct = {}; for (const k of KEYS) distinct[k] = new Set(books.map(b => b[k])).size;
+  sel.clear(); focus = -1; undoStack = []; finished = false;
+  if (!(saved && restore(saved))) scatter();
+  $('lvName').textContent = lvName;
+  hideInfo(); viewFloorTop(); changed(false);
+  $('hint').style.display = '';
+}
+function scatter() {
+  const r = rng(hash(lvId + N));
+  rows = Array.from({ length: nRows }, () => []); loc.fill(-1); floorOrder = [];
+  for (const b of books) {
+    FX[b.id] = floorX + 120 + r() * (floorW - 240); FY[b.id] = floorY + 160 + r() * (floorH - 320); FRo[b.id] = (r() - 0.5) * 1.5;
+    floorOrder.push(b.id);
+  }
+}
+function caseXY(ci) { return { x: (ci % cols) * (CW + GX), y: Math.floor(ci / cols) * (CH + GY) }; }
+function rowRect(ri) { const c = caseXY(Math.floor(ri / ROWS)), r = ri % ROWS; return { x: c.x + FR, y: c.y + FR + r * (RH + ST) }; }
+const rowWidth = ri => { let w = 0; for (const b of rows[ri]) w += books[b].w; return w; };
+
+// ---- salvar ----
+function serial() {
+  return { v: 1, n: N, rows: rows.map(r => r.slice()), floor: floorOrder.map(id => [id, Math.round(FX[id]), Math.round(FY[id]), Math.round(FRo[id] * 100)]) };
+}
+function restore(s) {
+  try {
+    if (!s || s.n !== N || !Array.isArray(s.rows) || s.rows.length !== nRows) return false;
+    const seen = new Uint8Array(N); let count = 0;
+    const R = s.rows.map(r => r.filter(id => Number.isInteger(id) && id >= 0 && id < N && !seen[id] && (seen[id] = 1, ++count)));
+    const F = (s.floor || []).filter(f => Array.isArray(f) && Number.isInteger(f[0]) && f[0] >= 0 && f[0] < N && !seen[f[0]] && (seen[f[0]] = 1, ++count));
+    if (count !== N) return false;
+    rows = R; loc.fill(-1); R.forEach((r, i) => r.forEach(id => loc[id] = i));
+    floorOrder = F.map(f => (FX[f[0]] = f[1], FY[f[0]] = f[2], FRo[f[0]] = f[3] / 100, f[0]));
+    return true;
+  } catch (e) { return false; }
+}
+let saveT = 0;
+function persist() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { localStorage.setItem(SAVE + lvId, JSON.stringify(serial())); } catch (e) { } }, 400);
+}
+function loadSaved(id) { try { return JSON.parse(localStorage.getItem(SAVE + id) || 'null'); } catch (e) { return null; } }
+
+// ---- câmera ----
+function resize() {
+  dpr = window.devicePixelRatio || 1; W = main.clientWidth; H = main.clientHeight;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); req();
+}
+function fit(x0, y0, x1, y1) {
+  const pad = 60; cam.s = Math.min((W - pad) / (x1 - x0), (H - pad) / (y1 - y0));
+  cam.s = Math.max(0.004, Math.min(3, cam.s));
+  cam.x = (x0 + x1) / 2 - W / 2 / cam.s; cam.y = (y0 + y1) / 2 - H / 2 / cam.s; req();
+}
+const viewAll = () => fit(Math.min(0, floorX), -40, Math.max(wallW, floorX + floorW), floorY + floorH);
+const viewShelves = () => fit(-40, -40, wallW + 40, wallH + 40);
+function viewFloorTop() {
+  const span = Math.min(floorH, 2400);
+  fit(Math.min(0, floorX), Math.max(-40, wallH - 900), Math.max(wallW, floorX + floorW), floorY + span);
+}
+function zoomAt(px, py, f) {
+  const wx = cam.x + px / cam.s, wy = cam.y + py / cam.s;
+  cam.s = Math.max(0.004, Math.min(3, cam.s * f));
+  cam.x = wx - px / cam.s; cam.y = wy - py / cam.s; req();
+}
+const toWorld = (px, py) => ({ x: cam.x + px / cam.s, y: cam.y + py / cam.s });
+
+// ---- desenho ----
+let need = false;
+function req() { if (!need) { need = true; requestAnimationFrame(() => { need = false; draw(); }); } }
+const imgCache = new Map();
+function getImg(url) {
+  if (!url) return null;
+  let im = imgCache.get(url);
+  if (!im) { im = new Image(); im.onload = req; im.src = url; imgCache.set(url, im); }
+  return im.complete && im.naturalWidth ? im : null;
+}
+let drag = null; // {ids, set, wx, wy, row, idx}
+function draw() {
+  const k = dpr * cam.s, tx = -cam.x * k, ty = -cam.y * k;
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  cx.fillStyle = '#1f4a4f'; cx.fillRect(0, 0, cv.width, cv.height);
+  if (!N) return;
+  const vx0 = cam.x, vy0 = cam.y, vx1 = cam.x + W / cam.s, vy1 = cam.y + H / cam.s;
+  cx.setTransform(k, 0, 0, k, tx, ty);
+  const lw = 1 / cam.s;
+  // parede: faixa de rodapé e chão
+  cx.fillStyle = '#163a3e'; cx.fillRect(floorX - 4000, floorY - 260, floorW + 8000, 200);
+  cx.fillStyle = '#5a3a22'; cx.fillRect(floorX - 4000, floorY - 70, floorW + 8000, 70);
+  cx.fillStyle = '#b07a4a'; cx.fillRect(floorX - 4000, floorY, floorW + 8000, floorH + 4000);
+  if (cam.s > 0.025) {
+    cx.strokeStyle = 'rgba(70,40,15,.28)'; cx.lineWidth = Math.max(lw, 3);
+    cx.beginPath();
+    const y0 = Math.max(floorY, vy0), y1 = Math.min(floorY + floorH + 4000, vy1);
+    for (let y = floorY + Math.ceil((y0 - floorY) / 160) * 160; y < y1; y += 160) { cx.moveTo(vx0, y); cx.lineTo(vx1, y); }
+    for (let y = floorY + Math.floor((y0 - floorY) / 160) * 160; y < y1; y += 160) {
+      const off = ((y - floorY) / 160) % 2 ? 300 : 0;
+      for (let x = Math.floor((vx0 - off) / 600) * 600 + off; x < vx1; x += 600) { cx.moveTo(x, y); cx.lineTo(x, y + 160); }
+    }
+    cx.stroke();
+  }
+  // estantes
+  for (let ci = 0; ci < nCases; ci++) {
+    const c = caseXY(ci);
+    if (c.x > vx1 || c.x + CW < vx0 || c.y > vy1 || c.y + CH + 40 < vy0) continue;
+    cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(c.x + 18, c.y + 18, CW, CH);
+    cx.fillStyle = '#8a5a34'; cx.fillRect(c.x, c.y, CW, CH);
+    cx.fillStyle = '#3e2615'; cx.fillRect(c.x + FR, c.y + FR, RW, CH - FR - ST);
+    for (let r = 0; r < ROWS; r++) {
+      const ri = ci * ROWS + r, y = c.y + FR + r * (RH + ST), bottom = y + RH;
+      cx.fillStyle = '#9c6a40'; cx.fillRect(c.x + FR, bottom, RW, ST);
+      cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(c.x + FR, y, RW, 14);
+      let x = c.x + FR;
+      for (const id of rows[ri]) {
+        const b = books[id];
+        if (drag && drag.set.has(id)) continue;
+        drawSpine(b, x, bottom - b.hh, k, tx, ty);
+        x += b.w;
+      }
+      if (drag && drag.row === ri) {
+        cx.fillStyle = '#ffc93c'; cx.fillRect(c.x + FR + drag.ix - 4, y + 8, 8, RH - 8);
+      }
+    }
+    cx.setTransform(k, 0, 0, k, tx, ty);
+  }
+  // chão
+  for (const id of floorOrder) {
+    if (drag && drag.set.has(id)) continue;
+    const b = books[id], X = FX[id], Y = FY[id], rad = b.hh * 0.62;
+    if (X + rad < vx0 || X - rad > vx1 || Y + rad < vy0 || Y - rad > vy1) continue;
+    drawCover(b, X, Y, FRo[id], k, tx, ty, sel.has(id));
+  }
+  cx.setTransform(k, 0, 0, k, tx, ty);
+  // fantasma do arraste
+  if (drag) {
+    const ids = drag.ids;
+    if (ids.length <= 40) {
+      let tot = 0; for (const id of ids) tot += books[id].w;
+      let x = drag.wx - tot / 2;
+      cx.globalAlpha = 0.9;
+      for (const id of ids) { const b = books[id]; drawSpine(b, x, drag.wy + 40 - b.hh, k, tx, ty, true); x += b.w; }
+      cx.globalAlpha = 1;
+    } else {
+      for (let i = 0; i < 6; i++) drawCover(books[ids[i]], drag.wx + i * 6, drag.wy - i * 10, (i - 3) * 0.08, k, tx, ty, true);
+    }
+    cx.setTransform(1, 0, 0, 1, 0, 0);
+    const sx = (drag.wx - cam.x) * cam.s * dpr, sy = (drag.wy - cam.y) * cam.s * dpr;
+    const label = ids.length + (ids.length > 1 ? ' livros' : ' livro');
+    cx.font = `700 ${14 * dpr}px Inter, system-ui, sans-serif`;
+    const tw = cx.measureText(label).width + 16 * dpr;
+    cx.fillStyle = '#ffc93c'; cx.fillRect(sx + 18 * dpr, sy - 34 * dpr, tw, 24 * dpr);
+    cx.fillStyle = '#2a2100'; cx.textBaseline = 'middle'; cx.textAlign = 'left'; cx.fillText(label, sx + 26 * dpr, sy - 22 * dpr);
+  }
+}
+function drawSpine(b, x, y, k, tx, ty, ghost) {
+  cx.setTransform(k, 0, 0, k, tx, ty);
+  const im = cam.s > 0.25 ? getImg(b.img.lomb) : null;
+  if (im) cx.drawImage(im, x, y, b.w, b.hh);
+  else {
+    cx.fillStyle = b.col; cx.fillRect(x, y, b.w, b.hh);
+    if (cam.s * b.w > 5) {
+      cx.fillStyle = b.dark; cx.fillRect(x, y, Math.max(1.5, b.w * 0.08), b.hh); cx.fillRect(x, y + 18, b.w, 5); cx.fillRect(x, y + b.hh - 23, b.w, 5);
+    }
+    if (cam.s * b.w > 13 && cam.s * b.hh > 70) {
+      const fs = Math.min(15, b.w * 0.5), maxc = Math.floor((b.hh - 56) / (fs * 0.56));
+      const t = b.t.length > maxc ? b.t.slice(0, Math.max(1, maxc - 1)) + '…' : b.t;
+      cx.setTransform(0, -k, k, 0, k * (x + b.w / 2) + tx, k * (y + b.hh - 30) + ty);
+      cx.fillStyle = b.ink; cx.font = `600 ${fs}px Inter, system-ui, sans-serif`; cx.textAlign = 'left'; cx.textBaseline = 'middle';
+      cx.fillText(t, 0, 0);
+      cx.setTransform(k, 0, 0, k, tx, ty);
+    }
+  }
+  if (cam.s * b.w > 3) { cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = Math.min(1.2, b.w * 0.1); cx.strokeRect(x, y, b.w, b.hh); }
+  if (!ghost && sel.has(b.id)) { cx.strokeStyle = '#ffc93c'; cx.lineWidth = Math.max(3, 2.5 / cam.s); cx.strokeRect(x + 1, y + 1, b.w - 2, b.hh - 2); }
+}
+function drawCover(b, X, Y, r, k, tx, ty, on) {
+  const co = Math.cos(r) * k, si = Math.sin(r) * k;
+  cx.setTransform(co, si, -si, co, k * X + tx, k * Y + ty);
+  const w = b.hh * 0.66, h = b.hh, x = -w / 2, y = -h / 2;
+  cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(x + 6, y + 8, w, h);
+  const im = cam.s > 0.22 ? getImg(b.img.capa) : null;
+  if (im) cx.drawImage(im, x, y, w, h);
+  else {
+    cx.fillStyle = b.col; cx.fillRect(x, y, w, h);
+    if (cam.s * w > 6) { cx.fillStyle = b.dark; cx.fillRect(x, y, w * 0.1, h); cx.fillRect(x + w * 0.18, y + h * 0.16, w * 0.7, 6); }
+    if (cam.s * w > 40) {
+      cx.fillStyle = b.ink; cx.textAlign = 'center'; cx.textBaseline = 'top';
+      const fs = w * 0.12; cx.font = `700 ${fs}px Literata, Georgia, serif`;
+      wrap(b.t, x + w * 0.55, y + h * 0.24, w * 0.76, fs * 1.15, 3);
+      cx.font = `500 ${fs * 0.72}px Inter, system-ui, sans-serif`;
+      cx.fillText(b.a.length > 24 ? b.a.slice(0, 23) + '…' : b.a, x + w * 0.55, y + h * 0.82);
+    }
+  }
+  if (on) { cx.strokeStyle = '#ffc93c'; cx.lineWidth = Math.max(5, 3 / cam.s); cx.strokeRect(x, y, w, h); }
+  else if (cam.s * w > 4) { cx.strokeStyle = 'rgba(0,0,0,.3)'; cx.lineWidth = 1.5; cx.strokeRect(x, y, w, h); }
+}
+function wrap(text, x, y, maxW, lh, maxLines) {
+  const words = text.split(' '); let line = '', n = 0;
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? line + ' ' + words[i] : words[i];
+    if (cx.measureText(test).width > maxW && line) { cx.fillText(line, x, y + n * lh); n++; line = words[i]; if (n >= maxLines - 1) { line = words.slice(i).join(' '); break; } }
+    else line = test;
+  }
+  if (line) { while (line.length > 3 && cx.measureText(line).width > maxW) line = line.slice(0, -2) + '…'; cx.fillText(line, x, y + n * lh); }
+}
+
+// ---- acertos ----
+function hitFloor(wx, wy) {
+  for (let i = floorOrder.length - 1; i >= 0; i--) {
+    const id = floorOrder[i], b = books[id], dx = wx - FX[id], dy = wy - FY[id];
+    if (Math.abs(dx) > b.hh || Math.abs(dy) > b.hh) continue;
+    const c = Math.cos(-FRo[id]), s = Math.sin(-FRo[id]);
+    const lx = dx * c - dy * s, ly = dx * s + dy * c;
+    if (Math.abs(lx) <= b.hh * 0.33 && Math.abs(ly) <= b.hh / 2) return id;
+  }
+  return -1;
+}
+function rowAt(wx, wy) {
+  for (let ci = 0; ci < nCases; ci++) {
+    const c = caseXY(ci);
+    if (wx < c.x || wx > c.x + CW || wy < c.y || wy > c.y + CH) continue;
+    const r = Math.max(0, Math.min(ROWS - 1, Math.floor((wy - c.y - FR) / (RH + ST))));
+    return ci * ROWS + r;
+  }
+  return -1;
+}
+function hitShelf(wx, wy) {
+  const ri = rowAt(wx, wy); if (ri < 0) return -1;
+  const rr = rowRect(ri); let x = rr.x;
+  for (const id of rows[ri]) { const b = books[id]; if (wx >= x && wx < x + b.w && wy >= rr.y + RH - b.hh && wy <= rr.y + RH) return id; x += b.w; }
+  return -1;
+}
+const hit = (wx, wy) => { const f = hitFloor(wx, wy); return f >= 0 ? f : hitShelf(wx, wy); };
+function insertIndex(ri, wx, skip) {
+  const rr = rowRect(ri), rel = wx - rr.x; let acc = 0, j = 0, ix = 0;
+  for (const id of rows[ri]) {
+    if (skip && skip.has(id)) { j++; continue; }
+    const w = books[id].w;
+    if (rel < acc + w / 2) return { idx: j, ix: acc };
+    acc += w; j++; ix = acc;
+  }
+  return { idx: rows[ri].length, ix };
+}
+
+// ---- mover livros ----
+function snapshot() { return { rows: rows.map(r => r.slice()), floor: floorOrder.slice(), fx: FX.slice(), fy: FY.slice(), fr: FRo.slice() }; }
+function pushUndo() { undoStack.push(snapshot()); if (undoStack.length > 40) undoStack.shift(); }
+function applySnap(s) {
+  rows = s.rows; floorOrder = s.floor; FX.set(s.fx); FY.set(s.fy); FRo.set(s.fr);
+  loc.fill(-1); rows.forEach((r, i) => r.forEach(id => loc[id] = i));
+}
+function undo() { const s = undoStack.pop(); if (!s) { toast('Nada para desfazer.'); return; } applySnap(s); changed(); }
+function removeAll(set) {
+  floorOrder = floorOrder.filter(id => !set.has(id));
+  const touched = new Set(); for (const id of set) if (loc[id] >= 0) touched.add(loc[id]);
+  for (const ri of touched) rows[ri] = rows[ri].filter(id => !set.has(id));
+}
+function moveToRow(ids, ri, idx) {
+  const set = new Set(ids), before = snapshot();
+  let shift = 0; rows[ri].forEach((id, j) => { if (j < idx && set.has(id)) shift++; });
+  removeAll(set); idx -= shift;
+  rows[ri].splice(idx, 0, ...ids); for (const id of ids) loc[id] = ri;
+  for (let r = ri; r < nRows; r++) {
+    let w = rowWidth(r); if (w <= RW) break;
+    if (r + 1 >= nRows) { applySnap(before); toast('Não cabe aí. Tente numa prateleira com mais espaço depois dela.'); req(); return false; }
+    const tail = [];
+    while (w > RW) { const b = rows[r].pop(); w -= books[b].w; tail.unshift(b); }
+    rows[r + 1].unshift(...tail); for (const b of tail) loc[b] = r + 1;
+  }
+  undoStack.push(before); if (undoStack.length > 40) undoStack.shift();
+  changed(); return true;
+}
+function moveToFloor(ids, wx, wy) {
+  pushUndo();
+  const set = new Set(ids); removeAll(set);
+  const spread = Math.min(1800, 60 * Math.sqrt(ids.length));
+  ids.forEach((id, i) => {
+    const b = books[id];
+    let x = wx + (i ? (Math.random() - 0.5) * spread : 0), y = wy + (i ? (Math.random() - 0.5) * spread : 0);
+    x = Math.max(floorX + 80, Math.min(floorX + floorW - 80, x)); y = Math.max(floorY + b.hh * 0.55, Math.min(floorY + floorH - 80, y));
+    FX[id] = x; FY[id] = y; FRo[id] = (Math.random() - 0.5) * 1.2; floorOrder.push(id); loc[id] = -1;
+  });
+  changed();
+}
+function sortIds(ids, key) {
+  return ids.slice().sort((p, q) => {
+    const A = books[p], B = books[q];
+    return String(A[key]).localeCompare(String(B[key]), 'pt') || A.a.localeCompare(B.a, 'pt') || A.h.localeCompare(B.h) || A.t.localeCompare(B.t, 'pt');
+  });
+}
+function putSelection() {
+  if (!sel.size) return;
+  const ids = sortIds([...sel], $('simAttr').value);
+  let last = -1; for (let r = nRows - 1; r >= 0; r--) if (rows[r].length && !rows[r].some(id => sel.has(id))) { last = r; break; }
+  const ri = Math.max(0, last);
+  if (moveToRow(ids, ri, rows[ri].length)) { toast(ids.length + (ids.length > 1 ? ' livros guardados.' : ' livro guardado.')); sel.clear(); hideInfo(); req(); }
+}
+function selectSimilar() {
+  if (focus < 0) return;
+  const key = $('simAttr').value, v = books[focus][key];
+  for (const id of floorOrder) if (books[id][key] === v) sel.add(id);
+  if (loc[focus] < 0) sel.add(focus);
+  showInfo(focus); req();
+}
+
+// ---- pontuação ----
+let last = null;
+function score() {
+  const eq = { h: 0, cn: 0, a: 0, e: 0 }; let shelved = 0;
+  for (let ci = 0; ci < nCases; ci++) {
+    let prev = null;
+    for (let r = 0; r < ROWS; r++) for (const id of rows[ci * ROWS + r]) {
+      const b = books[id]; shelved++;
+      if (prev) for (const k of KEYS) if (prev[k] === b[k]) eq[k]++;
+      prev = b;
+    }
+  }
+  const pct = {}; for (const k of KEYS) { const max = N - distinct[k]; pct[k] = max <= 0 ? (shelved === N ? 1 : 0) : Math.min(1, eq[k] / max); }
+  const pS = Math.round(shelved / N * 1000), pC = KEYS.reduce((s, k) => s + Math.round(pct[k] * 250), 0);
+  return { shelved, pct, pS, pC, total: pS + pC };
+}
+function changed(save = true) {
+  const s = score(); last = s;
+  $('stored').textContent = s.shelved.toLocaleString('pt-BR') + ' / ' + N.toLocaleString('pt-BR');
+  $('pts').textContent = s.total.toLocaleString('pt-BR');
+  for (const k of KEYS) { const p = Math.round(s.pct[k] * 100); $('t_' + k).textContent = p + '%'; $('b_' + k).style.width = p + '%'; }
+  if (save) { persist(); $('hint').style.display = 'none'; }
+  if (focus >= 0) showInfo(focus);
+  if (s.shelved === N && N && !finished && save) { finished = true; setTimeout(showFinish, 350); }
+  if (s.shelved < N) finished = false;
+  req();
+}
+
+// ---- painel do livro ----
+function showInfo(id) {
+  focus = id; const b = books[id];
+  $('iT').textContent = b.t; $('iA').textContent = b.a; $('iE').textContent = b.e;
+  $('iP').textContent = b.p.toLocaleString('pt-BR'); $('iH').textContent = HNAME[b.h]; $('iC').textContent = b.cn;
+  const th = $('thumbs'); th.replaceChildren();
+  for (const k of ['capa', 'contra', 'lomb']) if (b.img[k]) { const im = new Image(); im.src = b.img[k]; im.alt = k === 'capa' ? 'Capa' : k === 'contra' ? 'Contracapa' : 'Lombada'; if (k === 'lomb') im.style.width = '20px'; th.append(im); }
+  if (!th.children.length) { const d = document.createElement('div'); d.className = 'sw'; d.style.background = b.col; th.append(d); }
+  const onFloor = loc[id] < 0;
+  $('selCount').textContent = sel.size ? sel.size + (sel.size > 1 ? ' livros selecionados' : ' livro selecionado') : (onFloor ? 'No chão' : 'Na estante');
+  $('bSim').hidden = false; $('bPut').hidden = !sel.size;
+  $('info').classList.add('on');
+}
+function hideInfo() { focus = -1; $('info').classList.remove('on'); }
+
+// ---- ponteiro ----
+const ptrs = new Map(); let press = null, pinch = null, lastTap = { id: -1, t: 0 }, multi = false;
+const local = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); const p = local(e); ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()];
+    pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; press = null; drag = null; return;
+  }
+  const w = toWorld(p.x, p.y), id = hit(w.x, w.y);
+  press = { id, x: p.x, y: p.y, cx: cam.x, cy: cam.y, moved: false, shift: e.shiftKey || e.ctrlKey || e.metaKey };
+});
+cv.addEventListener('pointermove', e => {
+  const p = local(e);
+  if (!ptrs.has(e.pointerId)) { hover(p); return; }
+  ptrs.set(e.pointerId, p);
+  if (pinch && ptrs.size === 2) {
+    const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    cam.x -= (mx - pinch.mx) / cam.s; cam.y -= (my - pinch.my) / cam.s; zoomAt(mx, my, d / pinch.d);
+    pinch = { d, mx, my }; return;
+  }
+  if (!press) return;
+  if (!press.moved && Math.hypot(p.x - press.x, p.y - press.y) > 6) {
+    press.moved = true;
+    if (press.id >= 0) {
+      let ids;
+      if (sel.has(press.id)) ids = [...sel]; else ids = [press.id];
+      drag = { ids, set: new Set(ids), wx: 0, wy: 0, row: -1, ix: 0, idx: 0 };
+      cv.classList.add('drag'); $('tip').style.display = 'none';
+    }
+  }
+  if (!press.moved) return;
+  if (drag) {
+    const w = toWorld(p.x, p.y); drag.wx = w.x; drag.wy = w.y;
+    const ri = rowAt(w.x, w.y); drag.row = ri;
+    if (ri >= 0) { const r = insertIndex(ri, w.x, drag.set); drag.idx = r.idx; drag.ix = r.ix; }
+    edgePan(p); req();
+  } else {
+    cam.x = press.cx - (p.x - press.x) / cam.s; cam.y = press.cy - (p.y - press.y) / cam.s; cv.classList.add('drag'); req();
+  }
+});
+function edgePan(p) {
+  const m = 40, sp = 14 / cam.s;
+  if (p.x < m) cam.x -= sp; else if (p.x > W - m) cam.x += sp;
+  if (p.y < m) cam.y -= sp; else if (p.y > H - m) cam.y += sp;
+}
+function endPtr(e) {
+  ptrs.delete(e.pointerId); cv.classList.remove('drag');
+  if (pinch) { if (ptrs.size < 2) pinch = null; press = null; return; }
+  if (!press) return;
+  const pr = press; press = null;
+  if (drag) {
+    const d = drag; drag = null;
+    if (e.type === 'pointercancel') { req(); return; }
+    if (d.row >= 0) {
+      // índice na prateleira contando também os livros arrastados
+      let idx = 0, count = 0;
+      for (const id of rows[d.row]) { if (count === d.idx) break; if (!d.set.has(id)) count++; idx++; }
+      moveToRow(d.ids, d.row, idx);
+    } else moveToFloor(d.ids, d.wx, d.wy);
+    if (d.ids.length > 1) { sel.clear(); hideInfo(); }
+    req(); return;
+  }
+  if (pr.moved || e.type === 'pointercancel') return;
+  // toque
+  const now = performance.now();
+  if (pr.id < 0) { if (!(pr.shift || multi)) { sel.clear(); hideInfo(); } req(); return; }
+  if (lastTap.id === pr.id && now - lastTap.t < 350) { focus = pr.id; selectSimilar(); lastTap = { id: -1, t: 0 }; return; }
+  lastTap = { id: pr.id, t: now };
+  if (pr.shift || multi) { if (sel.has(pr.id)) sel.delete(pr.id); else sel.add(pr.id); }
+  else { sel.clear(); sel.add(pr.id); }
+  showInfo(pr.id); req();
+}
+cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+let hovT = 0;
+function hover(p) {
+  if (hovT) return;
+  hovT = requestAnimationFrame(() => {
+    hovT = 0; const w = toWorld(p.x, p.y), id = hit(w.x, w.y), tip = $('tip');
+    cv.classList.toggle('hand', id >= 0);
+    if (id >= 0 && cam.s < 0.6) { tip.textContent = books[id].t + ' · ' + books[id].a; tip.style.display = 'block'; tip.style.left = Math.min(W - 270, p.x + 14) + 'px'; tip.style.top = (p.y + 16) + 'px'; }
+    else tip.style.display = 'none';
+  });
+}
+cv.addEventListener('pointerleave', () => { $('tip').style.display = 'none'; });
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); const p = local(e);
+  if (e.ctrlKey || Math.abs(e.deltaY) >= Math.abs(e.deltaX) && !e.shiftKey) zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)));
+  else { cam.x += e.deltaX / cam.s; cam.y += e.deltaY / cam.s; req(); }
+}, { passive: false });
+addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  else if (e.key === 'Escape') { sel.clear(); hideInfo(); closeOv(); req(); }
+  else if (e.key === '+' || e.key === '=') zoomAt(W / 2, H / 2, 1.3);
+  else if (e.key === '-') zoomAt(W / 2, H / 2, 1 / 1.3);
+  else if (e.key.startsWith('Arrow')) { const d = 120 / cam.s; if (e.key === 'ArrowLeft') cam.x -= d; if (e.key === 'ArrowRight') cam.x += d; if (e.key === 'ArrowUp') cam.y -= d; if (e.key === 'ArrowDown') cam.y += d; req(); }
+});
+
+// ---- botões ----
+$('bIn').onclick = () => zoomAt(W / 2, H / 2, 1.4);
+$('bOut').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.4);
+$('bAll').onclick = viewAll; $('bShelf').onclick = viewShelves; $('bFloor').onclick = viewFloorTop;
+$('bUndo').onclick = undo;
+$('bMulti').onclick = () => { multi = !multi; $('bMulti').setAttribute('aria-pressed', multi); toast(multi ? 'Toque nos livros para juntar vários.' : 'Seleção de um livro por vez.'); };
+$('bSim').onclick = selectSimilar; $('bPut').onclick = putSelection;
+$('bClr').onclick = () => { sel.clear(); hideInfo(); req(); };
+let toastT = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => el.style.display = 'none', 2600); }
+
+// ---- menus ----
+function openOv(id) { closeOv(); $(id).classList.add('on'); }
+function closeOv() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('on'); }
+function allLevels() { const L = LEVELS.slice(); if (mine) L.push({ id: 'meus', name: 'Meus livros', n: mine.length }); return L; }
+function renderMenu() {
+  const box = $('levels'); box.replaceChildren();
+  for (const L of allLevels()) {
+    const wrapEl = document.createElement('div'); wrapEl.className = 'lvbox';
+    const b = document.createElement('button'); b.className = 'lv';
+    const saved = loadSaved(L.id);
+    const done = saved && Array.isArray(saved.floor) && saved.n === L.n ? L.n - saved.floor.length : 0;
+    if (saved && saved.n === L.n) { const em = document.createElement('em'); em.textContent = done.toLocaleString('pt-BR') + ' guardados'; b.append(em); }
+    const s = document.createElement('strong'); s.textContent = L.name;
+    const sp = document.createElement('span'); sp.textContent = L.n.toLocaleString('pt-BR') + ' livros';
+    b.append(s, sp); b.onclick = () => startLevel(L.id, false);
+    wrapEl.append(b);
+    if (saved && saved.n === L.n) { const r = document.createElement('button'); r.className = 'reset'; r.textContent = 'Recomeçar'; r.onclick = () => startLevel(L.id, true); wrapEl.append(r); }
+    box.append(wrapEl);
+  }
+  $('bMenuClose').hidden = !N;
+}
+function startLevel(id, fresh) {
+  closeOv();
+  if (fresh) { try { localStorage.removeItem(SAVE + id); } catch (e) { } }
+  const saved = fresh ? null : loadSaved(id);
+  if (id === 'meus') { if (!mine) return; setupWorld(mine.map((o, i) => makeBook(o, i)), 'meus', 'Meus livros', saved); }
+  else { const L = LEVELS.find(l => l.id === id); setupWorld(sampleBooks(L), L.id, L.name, saved); }
+}
+$('bMenu').onclick = () => { renderMenu(); openOv('ovMenu'); };
+$('bMenuClose').onclick = closeOv;
+$('bMenuData').onclick = $('bData').onclick = () => openOv('ovData');
+$('bDataClose').onclick = () => { closeOv(); if (!N) { renderMenu(); openOv('ovMenu'); } };
+
+function showFinish() {
+  const s = last; if (!s) return;
+  const stars = s.total >= 1650 ? 3 : s.total >= 1400 ? 2 : 1;
+  $('fStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+  const g = $('fGrid'); g.replaceChildren();
+  const items = [['Pontos', s.total.toLocaleString('pt-BR')], ['Tamanho', Math.round(s.pct.h * 100) + '%'], ['Cor', Math.round(s.pct.cn * 100) + '%'], ['Autor', Math.round(s.pct.a * 100) + '%'], ['Editora', Math.round(s.pct.e * 100) + '%']];
+  for (const [a, b] of items) { const d = document.createElement('div'), sm = document.createElement('small'), bb = document.createElement('b'); sm.textContent = a; bb.textContent = b; d.append(sm, bb); g.append(d); }
+  const worst = KEYS.reduce((w, k) => s.pct[k] < s.pct[w] ? k : w, 'h');
+  const nm = { h: 'tamanho', cn: 'cor', a: 'autor', e: 'editora' }[worst];
+  $('fTxt').textContent = s.total >= 1650 ? 'Tudo guardado e muito bem agrupado.' : 'Todos os livros estão nas prateleiras. Ainda dá para ganhar pontos juntando melhor por ' + nm + '.';
+  const idx = LEVELS.findIndex(l => l.id === lvId);
+  $('bFinNext').hidden = !(idx >= 0 && idx < LEVELS.length - 1);
+  openOv('ovFin');
+}
+$('bFinMore').onclick = closeOv;
+$('bFinMenu').onclick = () => { renderMenu(); openOv('ovMenu'); };
+$('bFinNext').onclick = () => { const i = LEVELS.findIndex(l => l.id === lvId); if (i >= 0 && i < LEVELS.length - 1) startLevel(LEVELS[i + 1].id, false); };
+
+// ---- importação ----
+for (const t of document.querySelectorAll('.tabs button')) t.onclick = () => {
+  for (const x of document.querySelectorAll('.tabs button')) x.setAttribute('aria-selected', x === t);
+  for (const p of document.querySelectorAll('.pane')) p.classList.toggle('on', p.id === t.dataset.p);
+};
+const TPL = [['titulo', 'autor', 'editora', 'paginas', 'altura', 'cor', 'capa', 'contracapa', 'lombada'],
+  ['Exemplo de livro', 'Nome do Autor', 'Editora Exemplo', '320', 'M', 'azul', 'exemplo-capa.jpg', 'exemplo-contra.jpg', 'exemplo-lombada.jpg'],
+  ['Outro livro', 'Outra Autora', 'Editora Exemplo', '120', 'P', '#b8322a', '', '', '']];
+$('tpl').textContent = TPL.map(r => r.join('\t')).join('\n');
+$('bTpl').onclick = () => {
+  const txt = TPL.map(r => r.join('\t')).join('\n');
+  navigator.clipboard?.writeText(txt).then(() => toast('Modelo copiado.'), () => toast('Não consegui copiar. Selecione o texto do modelo.')) ?? toast('Selecione o texto do modelo para copiar.');
+};
+function status(msg, bad) { const s = $('dStat'); s.textContent = msg; s.className = 'status on' + (bad ? ' bad' : ''); }
+function mapKey(h) {
+  const s = strip(h).replace(/[^a-z]/g, '');
+  if (!s) return null;
+  if (s.includes('cor') && !s.includes('capa') || s.includes('color')) return 'c';
+  if (s.includes('contra') || s.includes('back')) return 'contra';
+  if (s.includes('capa') || s.includes('cover')) return 'capa';
+  if (s.includes('lomb') || s.includes('spine')) return 'lomb';
+  if (s.includes('tit') || s === 'nome' || s.includes('title') || s === 'livro') return 't';
+  if (s.includes('aut')) return 'a';
+  if (s.includes('edit') || s.includes('publ')) return 'e';
+  if (s.includes('pag') || s.includes('page')) return 'p';
+  if (s.includes('alt') || s.includes('tam') || s.includes('size') || s.includes('height')) return 'h';
+  return null;
+}
+let pending = null; // registros lidos ainda sem montar
+function fromTable(head, data, blobCols) {
+  const keys = head.map(mapKey);
+  if (!keys.includes('t')) { status('Não encontrei a coluna de título. A primeira linha precisa ter os nomes das colunas, como titulo, autor e editora.', true); return; }
+  const out = [];
+  for (const row of data) {
+    const o = { img: {} };
+    keys.forEach((k, i) => {
+      if (!k) return; const v = row[i];
+      if (k === 'capa' || k === 'contra' || k === 'lomb') { if (v instanceof Uint8Array && v.length) o.img[k] = URL.createObjectURL(new Blob([v])); else if (v != null && v !== '') o.img[k] = String(v); }
+      else o[k] = v instanceof Uint8Array ? '' : v;
+    });
+    if (String(o.t ?? '').trim()) out.push(o);
+    if (out.length >= 8000) break;
+  }
+  if (!out.length) { status('A tabela não tem nenhuma linha com título.', true); return; }
+  pending = out; linkImages(); ready();
+}
+function linkImages() {
+  if (!pending) return 0;
+  let linked = 0, web = 0;
+  for (const o of pending) for (const k of ['capa', 'contra', 'lomb']) {
+    const v = o.img[k]; if (!v) continue;
+    if (v.startsWith('blob:')) { linked++; continue; }
+    if (/^https?:/i.test(v)) { web++; }
+    const base = strip(v.split(/[\\/]/).pop()), noext = base.replace(/\.[a-z0-9]+$/, '');
+    const url = imgFiles.get(base) || imgFiles.get(noext);
+    if (url) { o.img['_' + k] = url; linked++; }
+  }
+  mineImgs = linked; return web;
+}
+function ready() {
+  const web = linkImages();
+  const n = pending.length;
+  let msg = n.toLocaleString('pt-BR') + (n > 1 ? ' livros prontos.' : ' livro pronto.');
+  if (mineImgs) msg += ' ' + mineImgs + (mineImgs > 1 ? ' imagens ligadas.' : ' imagem ligada.');
+  if (web) msg += ' ' + web + ' imagens estão como link da internet, e essas não abrem aqui.';
+  status(msg); $('bPlayMine').disabled = false;
+}
+$('bPlayMine').onclick = () => {
+  if (!pending) return;
+  mine = pending.map(o => { const img = {}; for (const k of ['capa', 'contra', 'lomb']) { const v = o.img['_' + k] || o.img[k]; if (v && v.startsWith('blob:')) img[k] = v; } return { t: o.t, a: o.a, e: o.e, p: o.p, h: o.h, c: o.c, img }; });
+  try { localStorage.setItem(SAVE + 'meus-data', JSON.stringify(mine.map(({ img, ...r }) => r))); } catch (e) { }
+  try { localStorage.removeItem(SAVE + 'meus'); } catch (e) { }
+  startLevel('meus', true);
+};
+function parseDelimited(text) {
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const d = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  const out = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"' && f === '') q = true;
+    else if (ch === d) { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); f = ''; if (row.some(c => c.trim() !== '')) out.push(row); row = []; }
+    else f += ch;
+  }
+  row.push(f); if (row.some(c => c.trim() !== '')) out.push(row);
+  return out;
+}
+function fromText(text) { const t = parseDelimited(text); if (t.length < 2) { status('Preciso do cabeçalho e de pelo menos uma linha de livro.', true); return; } fromTable(t[0], t.slice(1)); }
+$('bPaste').onclick = () => fromText($('pTxt').value);
+function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); }); }
+async function getSQL() {
+  if (!window.initSqlJs) {
+    try { await loadScript('https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-asm.js'); }
+    catch (e) { await loadScript('https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js'); }
+  }
+  return window.initSqlJs();
+}
+$('fData').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  status('Lendo ' + f.name + '…');
+  try {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const isDb = String.fromCharCode(...buf.slice(0, 15)) === 'SQLite format 3';
+    if (!isDb) { fromText(new TextDecoder().decode(buf)); return; }
+    status('Abrindo o banco SQLite…');
+    const SQL = await getSQL(), db = new SQL.Database(buf);
+    const tb = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+    const names = tb.length ? tb[0].values.map(v => String(v[0])) : [];
+    if (!names.length) { status('O banco não tem nenhuma tabela.', true); return; }
+    const name = names.find(n => /^(livros|books|livro|book)$/i.test(n)) || names[0];
+    const res = db.exec('SELECT * FROM "' + name.replace(/"/g, '""') + '"');
+    db.close();
+    if (!res.length) { status('A tabela ' + name + ' está vazia.', true); return; }
+    fromTable(res[0].columns, res[0].values);
+  } catch (err) { status('Não consegui ler esse arquivo. ' + (err && err.message ? err.message : ''), true); }
+};
+const imgFiles = new Map();
+$('fImg').onchange = e => {
+  let n = 0;
+  for (const f of e.target.files) { const url = URL.createObjectURL(f), base = strip(f.name); imgFiles.set(base, url); imgFiles.set(base.replace(/\.[a-z0-9]+$/, ''), url); n++; }
+  if (pending) { ready(); status($('dStat').textContent + ' ' + n + ' arquivos de imagem carregados.'); }
+  else status(n + ' arquivos de imagem carregados. Agora traga a lista de livros.');
+};
+// Google Sheets pelo conector
+let mcp = null;
+function findValues(o, depth = 0) {
+  if (depth > 6 || o == null) return null;
+  if (typeof o === 'string') { try { return findValues(JSON.parse(o), depth + 1); } catch (e) { return null; } }
+  if (Array.isArray(o)) { if (o.length && Array.isArray(o[0])) return o; for (const x of o) { const r = findValues(x, depth + 1); if (r) return r; } return null; }
+  if (typeof o === 'object') { if (Array.isArray(o.values)) return o.values; for (const k of Object.keys(o)) { const r = findValues(o[k], depth + 1); if (r) return r; } }
+  return null;
+}
+$('bSheet').onclick = async () => {
+  const link = $('sLink').value.trim(), tab = $('sTab').value.trim();
+  const id = (link.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/) || [])[1] || (/^[a-zA-Z0-9_-]{20,}$/.test(link) ? link : null);
+  if (!id) { status('Cole o link da planilha, aquele que tem /spreadsheets/d/ no meio.', true); return; }
+  if (!mcp) { status('A leitura do Google Sheets não está disponível agora. Use a aba Colar.', true); return; }
+  status('Lendo a planilha…');
+  try {
+    const range = tab ? "'" + tab.replace(/'/g, "''") + "'!A:Z" : 'A:Z';
+    const res = await mcp.callTool('Google Sheets', 'get_values', { spreadsheetId: id, range });
+    const vals = findValues(res && res.payload) || findValues(res && res.result) || findValues(res && res.content);
+    if (!vals || vals.length < 2) { status('A planilha veio vazia. Confira o nome da aba e se a primeira linha tem os nomes das colunas.', true); return; }
+    fromTable(vals[0].map(String), vals.slice(1).map(r => r.map(v => v == null ? '' : v)));
+  } catch (err) {
+    const c = err && err.code;
+    status(c === 'server_not_connected' ? 'O Google Sheets não está conectado na sua conta Claude. Conecte e tente de novo, ou use a aba Colar.' : 'Não consegui ler a planilha' + (c ? ' (' + c + ')' : '') + '. Confira o link e se você tem acesso a ela.', true);
+  }
+};
+
+// ---- recarga sem perder o jogo ----
+function hotState() { return N ? { lv: lvId, mine: lvId === 'meus' && mine ? mine.map(({ img, ...r }) => r) : null, save: serial(), link: $('sLink').value, tab: $('sTab').value } : {}; }
+function start(d) {
+  try { const m = JSON.parse(localStorage.getItem(SAVE + 'meus-data') || 'null'); if (Array.isArray(m) && m.length) mine = m.map(r => ({ ...r, img: {} })); } catch (e) { }
+  if (d && d.mine) mine = d.mine.map(r => ({ ...r, img: {} }));
+  if (d && typeof d.link === 'string') $('sLink').value = d.link;
+  if (d && typeof d.tab === 'string') $('sTab').value = d.tab;
+  resize();
+  if (d && d.lv && (d.lv !== 'meus' || mine)) {
+    if (d.lv === 'meus') setupWorld(mine.map((o, i) => makeBook(o, i)), 'meus', 'Meus livros', d.save);
+    else { const L = LEVELS.find(l => l.id === d.lv); if (L) setupWorld(sampleBooks(L), L.id, L.name, d.save); }
+  }
+  if (!N) { renderMenu(); openOv('ovMenu'); }
+}
+const ro = new ResizeObserver(resize); ro.observe(main);
+window.claude?.hot?.snapshot?.(hotState);
+window.claude?.use?.('mcp').then(m => { mcp = m; $('sheetOk').hidden = !m; $('sheetNo').hidden = !!m; }).catch(() => { $('sheetOk').hidden = true; $('sheetNo').hidden = false; });
+if (!window.claude?.use) { $('sheetOk').hidden = true; $('sheetNo').hidden = false; }
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
