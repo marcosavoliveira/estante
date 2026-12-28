@@ -233,7 +233,7 @@ const CHm = BASE + ROWS * (RH + ST) + 0.05, AISLE = 3.3, EYE = 1.6, REACH = 3.2,
 // ---- cena ----
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: !coarse }); }
-catch (e) { $('load').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL). Tente outro navegador, ou jogue a Estante V1.'; const a = document.createElement('a'); a.href = '../'; a.textContent = 'Abrir a Estante V1'; a.style.cssText = 'display:block;margin-top:10px;color:#e0b04a'; $('load').append(a); $('ovMenu').classList.remove('on'); throw e; }
+catch (e) { $('load').textContent = 'Este navegador não conseguiu abrir o 3D (WebGL). Tente outro navegador, ou jogue a Estante V1.'; const a = document.createElement('a'); a.href = '../'; a.textContent = 'Abrir a Estante V1'; a.style.cssText = 'display:block;margin-top:10px;color:#e0b04a'; $('load').append(a); $('ovMenu').classList.remove('on'); for (const id of ['hud', 'cross', 'hand', 'help']) $(id).style.display = 'none'; throw e; }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.5 : 2));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
