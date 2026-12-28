@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Estante</title>
-<meta name="claude:search" content="Jogo de organizar estantes: os livros começam espalhados no chão e o jogador arrasta cada um para as prateleiras. A pontuação cresce com todos guardados e com sequências de livros do mesmo tamanho, cor, autor e editora. Tem quatro níveis, de 100 a 5000 livros, e aceita livros próprios vindos de uma planilha, de um arquivo CSV ou de um banco SQLite. Visual de sala com estantes de madeira, parede verde-escura e piso de tacos.">
+<meta name="claude:search" content="Jogo de organizar estantes numa grande biblioteca de castelo à luz de velas: os livros começam espalhados sobre um tapete e o jogador arrasta cada um para as prateleiras. A pontuação cresce com todos guardados e com sequências de livros do mesmo tamanho, cor, autor e editora. Tem quatro níveis, de 100 a 5000 livros, e aceita livros próprios vindos de uma planilha, de um arquivo CSV ou de um banco SQLite. Visual de estantes altas de madeira escura com arcos dourados, escadas, arandelas, parede de pedra e tapete vermelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Literata:opsz,wght@7..72,600;7..72,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bar:light-dark(#173b3f,#0e2427);--barInk:#f3efe6;--barSoft:light-dark(#a9c7c4,#86a8a5);
---panel:light-dark(#ffffff,#16201f);--ink:light-dark(#1b2422,#e9eeec);--soft:light-dark(#5b6764,#9fb0ac);
---line:light-dark(#d9dfdc,#2c3a38);--acc:#ffc93c;--accInk:#2a2100;--btn:light-dark(#eef2f0,#22302e)}
+--bar:light-dark(#3a1a0e,#1c0d06);--barInk:#f6ead2;--barSoft:light-dark(#e3c78e,#c9ab72);
+--panel:light-dark(#fff9ee,#22150d);--ink:light-dark(#2b1a0f,#f2e7d3);--soft:light-dark(#6e5640,#bba487);
+--line:light-dark(#e4d3b6,#4a3322);--acc:#e0b04a;--accInk:#2a1704;--btn:light-dark(#f3e8d4,#352217)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -22,8 +22,8 @@ button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 14px
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button.pri{background:var(--acc);color:var(--accInk)}
 button.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
-header{background:var(--bar);color:var(--barInk);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px}
-header h1{font:700 26px/1.05 Literata,Georgia,serif;margin:0}
+header{background:linear-gradient(var(--bar),color-mix(in srgb,var(--bar) 80%,#000));border-bottom:2px solid #a8802f;color:var(--barInk);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px}
+header h1{font:700 26px/1.05 Cinzel,Georgia,serif;margin:0;letter-spacing:.02em;color:#f0d390}
 #lvName{color:var(--barSoft);font-weight:600}
 .hud{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;flex:1 1 420px}
 .big{font:700 22px/1 Literata,Georgia,serif}
@@ -55,17 +55,17 @@ canvas.drag{cursor:grabbing}canvas.hand{cursor:pointer}
 #info select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 8px}
 #selCount{font-size:14px;color:var(--soft);width:100%}
 #tip{position:absolute;pointer-events:none;background:rgba(10,20,20,.88);color:#fff;font-size:13px;padding:4px 8px;border-radius:6px;display:none;max-width:260px}
-#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(10,24,24,.82);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;max-width:calc(100% - 24px);text-align:center}
+#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(30,14,6,.85);border:1px solid #a8802f;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;max-width:calc(100% - 24px);text-align:center}
 #toast{position:absolute;left:50%;bottom:76px;transform:translateX(-50%);background:#2a1d0f;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;display:none}
-.ov{position:absolute;inset:0;background:rgba(8,20,20,.72);display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(60,30,10,.55),rgba(8,4,2,.88));display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
 .ov.on{display:flex}
-.card{background:var(--panel);color:var(--ink);border-radius:18px;padding:22px;width:min(760px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
-.card h2{font:700 34px/1.05 Literata,Georgia,serif;margin:0 0 6px}
+.card{border:2px solid #b8913f;background:var(--panel);color:var(--ink);border-radius:18px;padding:22px;width:min(760px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)}
+.card h2{font:700 34px/1.1 Cinzel,Georgia,serif;margin:0 0 6px}
 .card p{margin:4px 0 14px;color:var(--soft)}
 .levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.lv{position:relative;text-align:left;padding:14px;min-height:118px;border-radius:14px;background:#2b5a5e;color:#fff;display:flex;flex-direction:column;justify-content:flex-end}
-.lv:nth-child(2){background:#7a4b2c}.lv:nth-child(3){background:#2f6db3}.lv:nth-child(4){background:#6e4a9e}.lv:nth-child(5){background:#3f8a4f}
-.lv strong{font:700 22px/1.1 Literata,Georgia,serif}
+.lv{position:relative;text-align:left;padding:14px;min-height:118px;border-radius:14px;background:#6b1f27;color:#fbefd6;border:2px solid #b8913f;box-shadow:inset 0 0 30px rgba(0,0,0,.35);display:flex;flex-direction:column;justify-content:flex-end}
+.lvbox:nth-child(2) .lv{background:#2e4a32}.lvbox:nth-child(3) .lv{background:#23324f}.lvbox:nth-child(4) .lv{background:#5a3418}.lvbox:nth-child(5) .lv{background:#4a2c52}
+.lv strong{font:700 21px/1.15 Cinzel,Georgia,serif}
 .lv span{font-size:14px;opacity:.85;font-weight:500}
 .lv em{position:absolute;top:10px;left:14px;font-style:normal;font-size:12px;background:rgba(255,255,255,.22);padding:2px 8px;border-radius:20px}
 .lvbox{display:flex;flex-direction:column;gap:4px}
@@ -382,40 +382,100 @@ function getImg(url) {
   return im.complete && im.naturalWidth ? im : null;
 }
 let drag = null; // {ids, set, wx, wy, row, idx}
+// sombreados reutilizados (desenhados num quadrado 1x1 esticado)
+const SPINE_G = cx.createLinearGradient(0, 0, 1, 0);
+SPINE_G.addColorStop(0, 'rgba(0,0,0,.55)'); SPINE_G.addColorStop(.18, 'rgba(255,235,200,.10)'); SPINE_G.addColorStop(.38, 'rgba(255,240,210,.22)'); SPINE_G.addColorStop(.7, 'rgba(0,0,0,.05)'); SPINE_G.addColorStop(1, 'rgba(0,0,0,.5)');
+const COVER_G = cx.createLinearGradient(0, 0, 1, 1);
+COVER_G.addColorStop(0, 'rgba(255,240,210,.22)'); COVER_G.addColorStop(.5, 'rgba(0,0,0,0)'); COVER_G.addColorStop(1, 'rgba(0,0,0,.38)');
+const TOP_G = cx.createLinearGradient(0, 0, 0, 1);
+TOP_G.addColorStop(0, 'rgba(0,0,0,.6)'); TOP_G.addColorStop(.35, 'rgba(0,0,0,.15)'); TOP_G.addColorStop(1, 'rgba(0,0,0,0)');
+const GLOW_G = cx.createRadialGradient(0, 0, 0, 0, 0, 1);
+GLOW_G.addColorStop(0, 'rgba(255,190,90,.55)'); GLOW_G.addColorStop(.25, 'rgba(255,160,60,.22)'); GLOW_G.addColorStop(1, 'rgba(255,140,40,0)');
+const GOLD = '#c9a24a', GOLD_D = '#8c6a27';
+function unit(g, x, y, w, h, k, tx, ty) { cx.setTransform(k * w, 0, 0, k * h, k * x + tx, k * y + ty); cx.fillStyle = g; cx.fillRect(0, 0, 1, 1); cx.setTransform(k, 0, 0, k, tx, ty); }
+function glow(x, y, r, k, tx, ty, a) { cx.globalAlpha = a; cx.setTransform(k * r, 0, 0, k * r, k * x + tx, k * y + ty); cx.fillStyle = GLOW_G; cx.fillRect(-1, -1, 2, 2); cx.setTransform(k, 0, 0, k, tx, ty); cx.globalAlpha = 1; }
+function sconce(x, y, k) {
+  cx.fillStyle = GOLD_D; cx.fillRect(x - 6, y, 12, 70); cx.fillRect(x - 26, y + 60, 52, 10);
+  cx.fillStyle = '#efe4c8'; cx.fillRect(x - 7, y - 46, 14, 48);
+  if (k > 0.02) { cx.fillStyle = '#ffd27a'; cx.beginPath(); cx.ellipse(x, y - 60, 7, 15, 0, 0, Math.PI * 2); cx.fill(); cx.fillStyle = '#fff3c4'; cx.beginPath(); cx.ellipse(x, y - 57, 3, 7, 0, 0, Math.PI * 2); cx.fill(); }
+}
+function ladder(x, y, h) {
+  cx.strokeStyle = '#6b3d1e'; cx.lineWidth = 10; cx.lineCap = 'round';
+  cx.beginPath(); cx.moveTo(x + 8, y + h); cx.lineTo(x + 26, y + 10); cx.moveTo(x + 66, y + h); cx.lineTo(x + 84, y + 10); cx.stroke();
+  cx.lineWidth = 7; cx.beginPath();
+  for (let yy = y + 60; yy < y + h - 20; yy += 110) { const f = (yy - y - 10) / (h - 10), dx = 18 * (1 - f); cx.moveTo(x + 8 + dx, yy); cx.lineTo(x + 66 + dx, yy); }
+  cx.stroke(); cx.lineCap = 'butt';
+  cx.fillStyle = GOLD; cx.fillRect(x + 14, y - 4, 76, 10);
+}
+let VIG = null;
 function draw() {
   const k = dpr * cam.s, tx = -cam.x * k, ty = -cam.y * k;
   cx.setTransform(1, 0, 0, 1, 0, 0);
-  cx.fillStyle = '#1f4a4f'; cx.fillRect(0, 0, cv.width, cv.height);
+  cx.fillStyle = '#120a06'; cx.fillRect(0, 0, cv.width, cv.height);
   if (!N) return;
   const vx0 = cam.x, vy0 = cam.y, vx1 = cam.x + W / cam.s, vy1 = cam.y + H / cam.s;
   cx.setTransform(k, 0, 0, k, tx, ty);
   const lw = 1 / cam.s;
-  // parede: faixa de rodapé e chão
-  cx.fillStyle = '#163a3e'; cx.fillRect(floorX - 4000, floorY - 260, floorW + 8000, 200);
-  cx.fillStyle = '#5a3a22'; cx.fillRect(floorX - 4000, floorY - 70, floorW + 8000, 70);
-  cx.fillStyle = '#b07a4a'; cx.fillRect(floorX - 4000, floorY, floorW + 8000, floorH + 4000);
-  if (cam.s > 0.025) {
-    cx.strokeStyle = 'rgba(70,40,15,.28)'; cx.lineWidth = Math.max(lw, 3);
-    cx.beginPath();
-    const y0 = Math.max(floorY, vy0), y1 = Math.min(floorY + floorH + 4000, vy1);
-    for (let y = floorY + Math.ceil((y0 - floorY) / 160) * 160; y < y1; y += 160) { cx.moveTo(vx0, y); cx.lineTo(vx1, y); }
-    for (let y = floorY + Math.floor((y0 - floorY) / 160) * 160; y < y1; y += 160) {
-      const off = ((y - floorY) / 160) % 2 ? 300 : 0;
-      for (let x = Math.floor((vx0 - off) / 600) * 600 + off; x < vx1; x += 600) { cx.moveTo(x, y); cx.lineTo(x, y + 160); }
+  // parede de pedra
+  const L = floorX - 4000, WR = floorW + 8000;
+  cx.fillStyle = '#2b1f18'; cx.fillRect(L, -3000, WR, floorY + 3000);
+  if (cam.s > 0.02) {
+    cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = Math.max(lw, 6); cx.beginPath();
+    const y0 = Math.max(-3000, vy0), y1 = Math.min(floorY, vy1);
+    for (let y = Math.floor(y0 / 220) * 220; y < y1; y += 220) {
+      cx.moveTo(vx0, y); cx.lineTo(vx1, y);
+      const off = (Math.round(y / 220) % 2) ? 230 : 0;
+      for (let x = Math.floor((vx0 - off) / 460) * 460 + off; x < vx1; x += 460) { cx.moveTo(x, y); cx.lineTo(x, y + 220); }
     }
     cx.stroke();
+  }
+  cx.fillStyle = '#3a1d0e'; cx.fillRect(L, floorY - 300, WR, 230);
+  cx.fillStyle = GOLD_D; cx.fillRect(L, floorY - 300, WR, 8);
+  cx.fillStyle = '#24110a'; cx.fillRect(L, floorY - 70, WR, 70); cx.fillStyle = GOLD_D; cx.fillRect(L, floorY - 70, WR, 6);
+  // piso de madeira escura
+  cx.fillStyle = '#3b2415'; cx.fillRect(L, floorY, WR, floorH + 4000);
+  if (cam.s > 0.025) {
+    cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = Math.max(lw, 3); cx.beginPath();
+    const y0 = Math.max(floorY, vy0), y1 = Math.min(floorY + floorH + 4000, vy1);
+    for (let y = floorY + Math.ceil((y0 - floorY) / 140) * 140; y < y1; y += 140) { cx.moveTo(vx0, y); cx.lineTo(vx1, y); }
+    for (let y = floorY + Math.floor((y0 - floorY) / 140) * 140; y < y1; y += 140) {
+      const off = ((y - floorY) / 140) % 2 ? 450 : 0;
+      for (let x = Math.floor((vx0 - off) / 900) * 900 + off; x < vx1; x += 900) { cx.moveTo(x, y); cx.lineTo(x, y + 140); }
+    }
+    cx.stroke();
+  }
+  // tapete grande sob os livros
+  { const rx = floorX + 50, ry = floorY + 50, rw = floorW - 100, rh = floorH - 100;
+    cx.fillStyle = 'rgba(0,0,0,.35)'; cx.fillRect(rx + 20, ry + 24, rw, rh);
+    cx.fillStyle = '#5c1a1f'; cx.fillRect(rx, ry, rw, rh);
+    cx.strokeStyle = GOLD; cx.lineWidth = 26; cx.strokeRect(rx + 50, ry + 50, rw - 100, rh - 100);
+    cx.strokeStyle = GOLD_D; cx.lineWidth = 8; cx.strokeRect(rx + 110, ry + 110, rw - 220, rh - 220);
+    if (cam.s > 0.03) {
+      cx.fillStyle = 'rgba(201,162,74,.16)';
+      const x0 = Math.max(rx + 160, Math.floor((vx0 - rx) / 320) * 320 + rx), y0 = Math.max(ry + 160, Math.floor((vy0 - ry) / 320) * 320 + ry);
+      for (let y = y0; y < Math.min(ry + rh - 160, vy1 + 320); y += 320) for (let x = x0; x < Math.min(rx + rw - 160, vx1 + 320); x += 320) {
+        cx.beginPath(); cx.moveTo(x, y - 70); cx.lineTo(x + 70, y); cx.lineTo(x, y + 70); cx.lineTo(x - 70, y); cx.closePath(); cx.fill();
+      }
+    }
   }
   // estantes
   for (let ci = 0; ci < nCases; ci++) {
     const c = caseXY(ci);
     if (c.x > vx1 || c.x + CW < vx0 || c.y > vy1 || c.y + CH + 40 < vy0) continue;
-    cx.fillStyle = 'rgba(0,0,0,.22)'; cx.fillRect(c.x + 18, c.y + 18, CW, CH);
-    cx.fillStyle = '#8a5a34'; cx.fillRect(c.x, c.y, CW, CH);
-    cx.fillStyle = '#3e2615'; cx.fillRect(c.x + FR, c.y + FR, RW, CH - FR - ST);
+    cx.fillStyle = 'rgba(0,0,0,.4)'; cx.fillRect(c.x + 24, c.y - 40, CW, CH + 60);
+    // coroa em arco
+    cx.fillStyle = '#4a2413'; cx.beginPath(); cx.moveTo(c.x - 10, c.y + 10); cx.lineTo(c.x - 10, c.y - 60);
+    cx.quadraticCurveTo(c.x + CW / 2, c.y - 200, c.x + CW + 10, c.y - 60); cx.lineTo(c.x + CW + 10, c.y + 10); cx.closePath(); cx.fill();
+    cx.strokeStyle = GOLD; cx.lineWidth = 6; cx.beginPath(); cx.moveTo(c.x + 10, c.y - 40); cx.quadraticCurveTo(c.x + CW / 2, c.y - 165, c.x + CW - 10, c.y - 40); cx.stroke();
+    cx.fillStyle = GOLD; cx.beginPath(); cx.arc(c.x + CW / 2, c.y - 112, 16, 0, Math.PI * 2); cx.fill();
+    cx.fillStyle = '#4f2715'; cx.fillRect(c.x, c.y, CW, CH);
+    cx.fillStyle = 'rgba(255,220,170,.06)'; cx.fillRect(c.x + 4, c.y, 10, CH); cx.fillRect(c.x + CW - 14, c.y, 10, CH);
+    cx.fillStyle = '#170a04'; cx.fillRect(c.x + FR, c.y + FR, RW, CH - FR - ST);
+    cx.fillStyle = '#2e170b'; cx.fillRect(c.x - 14, c.y + CH - 10, CW + 28, 36); cx.fillStyle = GOLD_D; cx.fillRect(c.x - 14, c.y + CH - 10, CW + 28, 4);
     for (let r = 0; r < ROWS; r++) {
       const ri = ci * ROWS + r, y = c.y + FR + r * (RH + ST), bottom = y + RH;
-      cx.fillStyle = '#9c6a40'; cx.fillRect(c.x + FR, bottom, RW, ST);
-      cx.fillStyle = 'rgba(0,0,0,.25)'; cx.fillRect(c.x + FR, y, RW, 14);
+      cx.fillStyle = '#5e3019'; cx.fillRect(c.x + FR, bottom, RW, ST);
+      cx.fillStyle = GOLD_D; cx.fillRect(c.x + FR, bottom, RW, 3);
       let x = c.x + FR;
       for (const id of rows[ri]) {
         const b = books[id];
@@ -423,12 +483,28 @@ function draw() {
         drawSpine(b, x, bottom - b.hh, k, tx, ty);
         x += b.w;
       }
+      if (cam.s > 0.03) unit(TOP_G, c.x + FR, y, RW, RH * 0.5, k, tx, ty);
       if (drag && drag.row === ri) {
-        cx.fillStyle = '#ffc93c'; cx.fillRect(c.x + FR + drag.ix - 4, y + 8, 8, RH - 8);
+        cx.fillStyle = '#ffd36a'; cx.fillRect(c.x + FR + drag.ix - 4, y + 8, 8, RH - 8);
       }
     }
     cx.setTransform(k, 0, 0, k, tx, ty);
+    // escada e arandelas no vão à direita da estante
+    if ((ci % cols) < cols - 1) {
+      const gx = c.x + CW;
+      if (ci % 2 === 0) ladder(gx - 2, c.y + 40, CH - 40);
+      else { sconce(gx + GX / 2, c.y + CH * 0.3, cam.s); sconce(gx + GX / 2, c.y + CH * 0.72, cam.s); }
+    }
   }
+  // luz das velas sobre as estantes
+  cx.globalCompositeOperation = 'lighter';
+  for (let ci = 0; ci < nCases; ci++) {
+    if (ci % 2 === 0 || (ci % cols) === cols - 1) continue;
+    const c = caseXY(ci), gx = c.x + CW + GX / 2;
+    if (gx + 900 < vx0 || gx - 900 > vx1 || c.y > vy1 || c.y + CH < vy0) continue;
+    glow(gx, c.y + CH * 0.3 - 60, 900, k, tx, ty, 0.5); glow(gx, c.y + CH * 0.72 - 60, 900, k, tx, ty, 0.5);
+  }
+  cx.globalCompositeOperation = 'source-over';
   // chão
   for (const id of floorOrder) {
     if (drag && drag.set.has(id)) continue;
@@ -437,6 +513,10 @@ function draw() {
     drawCover(b, X, Y, FRo[id], k, tx, ty, sel.has(id));
   }
   cx.setTransform(k, 0, 0, k, tx, ty);
+  // luz quente no centro do tapete
+  cx.globalCompositeOperation = 'lighter';
+  glow(floorX + floorW / 2, floorY + Math.min(floorH, 2400) / 2, Math.max(floorW, 2400) * 0.6, k, tx, ty, 0.22);
+  cx.globalCompositeOperation = 'source-over';
   // fantasma do arraste
   if (drag) {
     const ids = drag.ids;
@@ -454,9 +534,15 @@ function draw() {
     const label = ids.length + (ids.length > 1 ? ' livros' : ' livro');
     cx.font = `700 ${14 * dpr}px Inter, system-ui, sans-serif`;
     const tw = cx.measureText(label).width + 16 * dpr;
-    cx.fillStyle = '#ffc93c'; cx.fillRect(sx + 18 * dpr, sy - 34 * dpr, tw, 24 * dpr);
-    cx.fillStyle = '#2a2100'; cx.textBaseline = 'middle'; cx.textAlign = 'left'; cx.fillText(label, sx + 26 * dpr, sy - 22 * dpr);
+    cx.fillStyle = '#e0b04a'; cx.fillRect(sx + 18 * dpr, sy - 34 * dpr, tw, 24 * dpr);
+    cx.fillStyle = '#2a1704'; cx.textBaseline = 'middle'; cx.textAlign = 'left'; cx.fillText(label, sx + 26 * dpr, sy - 22 * dpr);
   }
+  cx.setTransform(1, 0, 0, 1, 0, 0);
+  if (!VIG || VIG.w !== cv.width || VIG.h !== cv.height) {
+    const g = cx.createRadialGradient(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.35, cv.width / 2, cv.height / 2, Math.hypot(cv.width, cv.height) * 0.62);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(8,3,0,.62)'); VIG = { w: cv.width, h: cv.height, g };
+  }
+  cx.fillStyle = VIG.g; cx.fillRect(0, 0, cv.width, cv.height);
 }
 function drawSpine(b, x, y, k, tx, ty, ghost) {
   cx.setTransform(k, 0, 0, k, tx, ty);
@@ -465,8 +551,10 @@ function drawSpine(b, x, y, k, tx, ty, ghost) {
   else {
     cx.fillStyle = b.col; cx.fillRect(x, y, b.w, b.hh);
     if (cam.s * b.w > 5) {
-      cx.fillStyle = b.dark; cx.fillRect(x, y, Math.max(1.5, b.w * 0.08), b.hh); cx.fillRect(x, y + 18, b.w, 5); cx.fillRect(x, y + b.hh - 23, b.w, 5);
+      cx.fillStyle = b.dark; cx.fillRect(x, y + 14, b.w, 12); cx.fillRect(x, y + b.hh - 26, b.w, 12);
+      cx.fillStyle = GOLD; cx.fillRect(x, y + 16, b.w, 3); cx.fillRect(x, y + 22, b.w, 2); cx.fillRect(x, y + b.hh - 24, b.w, 2); cx.fillRect(x, y + b.hh - 19, b.w, 3);
     }
+    if (cam.s * b.w > 3) unit(SPINE_G, x, y, b.w, b.hh, k, tx, ty);
     if (cam.s * b.w > 13 && cam.s * b.hh > 70) {
       const fs = Math.min(15, b.w * 0.5), maxc = Math.floor((b.hh - 56) / (fs * 0.56));
       const t = b.t.length > maxc ? b.t.slice(0, Math.max(1, maxc - 1)) + '…' : b.t;
@@ -476,8 +564,7 @@ function drawSpine(b, x, y, k, tx, ty, ghost) {
       cx.setTransform(k, 0, 0, k, tx, ty);
     }
   }
-  if (cam.s * b.w > 3) { cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = Math.min(1.2, b.w * 0.1); cx.strokeRect(x, y, b.w, b.hh); }
-  if (!ghost && sel.has(b.id)) { cx.strokeStyle = '#ffc93c'; cx.lineWidth = Math.max(3, 2.5 / cam.s); cx.strokeRect(x + 1, y + 1, b.w - 2, b.hh - 2); }
+  if (!ghost && sel.has(b.id)) { cx.strokeStyle = '#ffd36a'; cx.lineWidth = Math.max(3, 2.5 / cam.s); cx.strokeRect(x + 1, y + 1, b.w - 2, b.hh - 2); }
 }
 function drawCover(b, X, Y, r, k, tx, ty, on) {
   const co = Math.cos(r) * k, si = Math.sin(r) * k;
@@ -488,7 +575,11 @@ function drawCover(b, X, Y, r, k, tx, ty, on) {
   if (im) cx.drawImage(im, x, y, w, h);
   else {
     cx.fillStyle = b.col; cx.fillRect(x, y, w, h);
-    if (cam.s * w > 6) { cx.fillStyle = b.dark; cx.fillRect(x, y, w * 0.1, h); cx.fillRect(x + w * 0.18, y + h * 0.16, w * 0.7, 6); }
+    if (cam.s * w > 6) {
+      cx.fillStyle = b.dark; cx.fillRect(x, y, w * 0.1, h);
+      cx.strokeStyle = GOLD; cx.lineWidth = 3; cx.strokeRect(x + w * 0.17, y + h * 0.07, w * 0.76, h * 0.86);
+      cx.lineWidth = 1.2; cx.strokeRect(x + w * 0.2, y + h * 0.09, w * 0.7, h * 0.82);
+    }
     if (cam.s * w > 40) {
       cx.fillStyle = b.ink; cx.textAlign = 'center'; cx.textBaseline = 'top';
       const fs = w * 0.12; cx.font = `700 ${fs}px Literata, Georgia, serif`;
@@ -497,7 +588,8 @@ function drawCover(b, X, Y, r, k, tx, ty, on) {
       cx.fillText(b.a.length > 24 ? b.a.slice(0, 23) + '…' : b.a, x + w * 0.55, y + h * 0.82);
     }
   }
-  if (on) { cx.strokeStyle = '#ffc93c'; cx.lineWidth = Math.max(5, 3 / cam.s); cx.strokeRect(x, y, w, h); }
+  if (cam.s * w > 4) { cx.setTransform(co * w, si * w, -si * h, co * h, k * X + tx + (co * x - si * y), k * Y + ty + (si * x + co * y)); cx.fillStyle = COVER_G; cx.fillRect(0, 0, 1, 1); cx.setTransform(co, si, -si, co, k * X + tx, k * Y + ty); }
+  if (on) { cx.strokeStyle = '#ffd36a'; cx.lineWidth = Math.max(5, 3 / cam.s); cx.strokeRect(x, y, w, h); }
   else if (cam.s * w > 4) { cx.strokeStyle = 'rgba(0,0,0,.3)'; cx.lineWidth = 1.5; cx.strokeRect(x, y, w, h); }
 }
 function wrap(text, x, y, maxW, lh, maxLines) {
