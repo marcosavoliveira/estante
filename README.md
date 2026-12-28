@@ -7,6 +7,8 @@ Para jogar:
 - V1, vista de cima: https://marcosavoliveira.github.io/estante/
 - V2, em primeira pessoa numa biblioteca 3D: https://marcosavoliveira.github.io/estante/v2/
 
+- Manual para jogar no celular: https://marcosavoliveira.github.io/estante/manual/
+
 As duas versões usam o mesmo `livros.csv`. Cada uma guarda o próprio progresso.
 
 ## Seus livros

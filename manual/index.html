@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual da Estante no celular</title>
+<meta name="claude:search" content="Manual de uso da Estante no celular: como andar pela sala, aproximar, pegar e guardar livros com o toque, na V1 vista de cima e na V2 em primeira pessoa. Explica os botões, a pontuação, o progresso salvo e o que fazer quando algo não funciona. Página em tons de madeira e dourado, feita para ler no celular.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff9ee,#1a0f08);--ink:light-dark(#2b1a0f,#f2e7d3);--soft:light-dark(#6e5640,#c3ab88);--card:light-dark(#f3e8d4,#2a1a10);--line:light-dark(#e2cfa9,#4a3322);--gold:#c9a24a;--bar:#2e140a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:64px}
+header{background:linear-gradient(#3a1a0e,#1c0d06);color:#f6ead2;border-bottom:3px solid var(--gold)}
+.wrap{max-width:760px;margin:0 auto;padding:0 18px}
+.top{padding:28px 0 22px}
+h1{font:700 34px/1.08 Cinzel,Georgia,serif;margin:0 0 10px;color:#f0d390}
+.top p{margin:0 0 16px;color:#e3c78e;font-size:17px}
+.phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.phone figure{margin:0;background:#140803;border:2px solid #8c6a27;border-radius:22px;padding:10px 8px 12px;text-align:center}
+.phone figcaption{font-size:13px;color:#e3c78e;margin-top:6px}
+.phone svg{width:100%;height:auto;display:block}
+nav{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid #5a3a1c}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px;scrollbar-width:none}
+nav a{flex:none;color:#f6ead2;text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:20px;border:1px solid #6b4a24}
+nav a:focus-visible{outline:3px solid var(--gold)}
+section{padding:26px 0 8px}
+h2{font:700 25px/1.15 Cinzel,Georgia,serif;margin:0 0 12px}
+h3{font-size:17px;margin:20px 0 8px}
+p{margin:0 0 12px}
+ol,ul{margin:0 0 14px;padding-inline-start:22px}
+li{margin:0 0 8px}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin:0 0 16px}
+.c{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.c b{display:block;font-size:15px;margin-bottom:2px}
+.c span{color:var(--soft);font-size:15px}
+.btn{display:inline-block;font-weight:700;font-size:14px;border:1px solid var(--gold);border-radius:8px;padding:0 7px;white-space:nowrap}
+.tip{border-inline-start:4px solid var(--gold);background:var(--card);padding:10px 14px;border-radius:0 12px 12px 0;margin:0 0 16px}
+.pts{display:grid;gap:6px;margin:6px 0 16px}
+.pts div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:15px}
+.pts i{display:block;height:12px;border-radius:6px;background:var(--gold)}
+.pts span:last-child{text-align:end;font-weight:700}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 18px}
+.go a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#e0b04a;color:#2a1704;font-weight:700;text-decoration:none}
+.go a.alt{background:transparent;color:var(--ink);border:1px solid var(--gold)}
+footer{padding:20px 0 40px;color:var(--soft);font-size:14px}
+@media(max-width:600px){h1{font-size:28px}h2{font-size:22px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1>Estante no celular</h1>
+    <p>Você arruma livros espalhados pelo chão nas prateleiras. Na V1 você vê a sala de cima e usa o toque direto nos livros. Na V2 você anda pela biblioteca em primeira pessoa.</p>
+    <div class="phone">
+      <figure>
+        <svg viewBox="0 0 120 200" role="img" aria-label="Tela da V1 com estantes no alto, livros no tapete e a barra de botões embaixo">
+          <rect x="2" y="2" width="116" height="196" rx="12" fill="#2a160c"/>
+          <rect x="8" y="8" width="104" height="18" rx="3" fill="#3a1a0e"/><rect x="12" y="20" width="96" height="2" fill="#c9a24a"/>
+          <g fill="#4f2715"><rect x="10" y="32" width="48" height="56"/><rect x="62" y="32" width="48" height="56"/></g>
+          <g fill="#170a04"><rect x="13" y="35" width="42" height="9"/><rect x="13" y="47" width="42" height="9"/><rect x="13" y="59" width="42" height="9"/><rect x="13" y="71" width="42" height="9"/><rect x="65" y="35" width="42" height="9"/><rect x="65" y="47" width="42" height="9"/><rect x="65" y="59" width="42" height="9"/><rect x="65" y="71" width="42" height="9"/></g>
+          <g><rect x="14" y="37" width="3" height="7" fill="#2f6db3"/><rect x="17" y="38" width="3" height="6" fill="#b8322a"/><rect x="20" y="36" width="2" height="8" fill="#e2b53a"/></g>
+          <rect x="10" y="98" width="100" height="72" rx="2" fill="#5c1a1f" stroke="#c9a24a" stroke-width="2"/>
+          <g><rect x="22" y="110" width="9" height="13" fill="#3f8a4f" transform="rotate(-18 26 116)"/><rect x="48" y="124" width="9" height="13" fill="#6e4a9e" transform="rotate(25 52 130)"/><rect x="80" y="108" width="9" height="13" fill="#d9772b"/><rect x="66" y="145" width="9" height="13" fill="#2f6db3" transform="rotate(-30 70 150)"/><rect x="30" y="148" width="9" height="13" fill="#e9e6dc" transform="rotate(12 34 154)"/></g>
+          <circle cx="52" cy="130" r="9" fill="none" stroke="#ffd36a" stroke-width="1.5"/>
+          <g fill="#fff9ee"><rect x="8" y="178" width="22" height="12" rx="3"/><rect x="33" y="178" width="22" height="12" rx="3"/><rect x="58" y="178" width="22" height="12" rx="3"/><rect x="83" y="178" width="22" height="12" rx="3"/></g>
+        </svg>
+        <figcaption>V1: toque nos livros</figcaption>
+      </figure>
+      <figure>
+        <svg viewBox="0 0 120 200" role="img" aria-label="Tela da V2 com o controle de andar à esquerda, a mira no centro e o botão Pegar à direita">
+          <rect x="2" y="2" width="116" height="196" rx="12" fill="#1c0d06"/>
+          <path d="M2 150 L118 150 L118 198 L2 198 Z" fill="#3b2415"/>
+          <g fill="#4f2715"><path d="M10 40 L38 52 L38 150 L10 158 Z"/><path d="M110 40 L82 52 L82 150 L110 158 Z"/></g>
+          <g fill="#170a04"><path d="M14 48 L34 56 L34 70 L14 66 Z"/><path d="M14 74 L34 78 L34 92 L14 92 Z"/><path d="M106 48 L86 56 L86 70 L106 66 Z"/><path d="M106 74 L86 78 L86 92 L106 92 Z"/></g>
+          <rect x="42" y="48" width="36" height="102" fill="#2e170b"/>
+          <circle cx="60" cy="32" r="7" fill="#ffb062" opacity=".8"/>
+          <g stroke="#ffe8b0" stroke-width="1.5"><line x1="60" y1="96" x2="60" y2="106"/><line x1="55" y1="101" x2="65" y2="101"/></g>
+          <circle cx="26" cy="172" r="14" fill="none" stroke="#e0b04a" stroke-width="2"/><circle cx="30" cy="168" r="6" fill="#e0b04a"/>
+          <rect x="80" y="164" width="32" height="22" rx="5" fill="#e0b04a"/>
+          <text x="96" y="179" font-size="8" font-weight="700" text-anchor="middle" fill="#2a1704" font-family="Inter,sans-serif">Pegar</text>
+        </svg>
+        <figcaption>V2: ande e mire</figcaption>
+      </figure>
+    </div>
+  </div>
+</header>
+<nav aria-label="Seções do manual"><div class="wrap">
+  <a href="#comecar">Começar</a><a href="#v1">V1 no toque</a><a href="#v2">V2 no toque</a><a href="#pontos">Pontos</a><a href="#livros">Seus livros</a><a href="#problemas">Problemas</a>
+</div></nav>
+<main class="wrap">
+
+<section id="comecar">
+  <h2>Começar</h2>
+  <div class="go"><a href="../">Abrir a V1</a><a class="alt" href="../v2/">Abrir a V2</a></div>
+  <ol>
+    <li>Abra o jogo no navegador do celular e escolha um nível. Os níveis têm 100, 300, 1.000 e 5.000 livros, e o Minha estante usa a sua lista.</li>
+    <li>Guarde todos os livros do chão nas prateleiras. O jogo termina quando o chão fica vazio.</li>
+    <li>Para ganhar mais pontos, deixe vizinhos os livros do mesmo tamanho, cor, autor ou editora.</li>
+  </ol>
+  <p class="tip">Comece pelo Nível 1 para pegar o jeito. O Nível Natália, com 5.000 livros, é pesado em celulares mais simples.</p>
+</section>
+
+<section id="v1">
+  <h2>V1: tocar nos livros</h2>
+  <h3>Andar pela sala e aproximar</h3>
+  <div class="g">
+    <div class="c"><b>Dois dedos</b><span>Arraste para andar pela sala, e abra ou feche os dedos para aproximar ou afastar.</span></div>
+    <div class="c"><b>Um dedo no vazio</b><span>Arrastar onde não há livro também move a sala, e ela continua deslizando um pouco ao soltar.</span></div>
+    <div class="c"><b><span class="btn">Mover sala</span></b><span>Com ele ligado, um dedo só move a sala, mesmo em cima dos livros. Toque de novo para voltar a pegar livros.</span></div>
+    <div class="c"><b><span class="btn">Estantes</span> <span class="btn">Chão</span> <span class="btn">Tudo</span></b><span>Levam a vista direto para as estantes, para o tapete ou para a sala inteira.</span></div>
+  </div>
+  <h3>Guardar um livro</h3>
+  <div class="g">
+    <div class="c"><b>Tocar e tocar</b><span>Toque num livro do chão e depois toque num espaço vazio da prateleira. O livro vai para ali.</span></div>
+    <div class="c"><b>Arrastar</b><span>Segure o livro e leve até a prateleira. Uma linha dourada mostra onde ele vai entrar.</span></div>
+  </div>
+  <p>Se você arrastar até a borda da tela, a sala anda sozinha. Isso ajuda a levar um livro do tapete até uma estante longe.</p>
+  <h3>Guardar vários de uma vez</h3>
+  <ol>
+    <li>Dê dois toques num livro. Todos os livros do chão com o mesmo autor ficam selecionados.</li>
+    <li>No painel do livro, troque <span class="btn">por autor</span> por editora, cor ou tamanho se quiser outro grupo, e toque em <span class="btn">Selecionar parecidos</span>.</li>
+    <li>Toque num espaço vazio da prateleira, ou em <span class="btn">Guardar seleção</span>, que guarda logo depois do último livro já guardado.</li>
+  </ol>
+  <p>Com <span class="btn">Vários</span> ligado, cada toque põe ou tira um livro da seleção, e você monta um grupo à mão.</p>
+  <h3>Corrigir</h3>
+  <ul>
+    <li><span class="btn">Desfazer</span> volta o último movimento.</li>
+    <li>Para tirar um livro da estante, arraste ele de volta para o tapete.</li>
+    <li>Se aparecer que não cabe, escolha uma prateleira com mais espaço depois dela, porque os livros que sobram descem para a prateleira seguinte.</li>
+  </ul>
+  <p class="tip">A barra de botões embaixo rola para o lado. Deslize ela para achar <span class="btn">−</span> e <span class="btn">+</span>.</p>
+</section>
+
+<section id="v2">
+  <h2>V2: andar pela biblioteca</h2>
+  <p>A V2 precisa de um navegador com 3D ligado. Se aparecer um aviso no lugar da biblioteca, use a V1.</p>
+  <div class="g">
+    <div class="c"><b>Lado esquerdo da tela</b><span>Encoste e arraste para andar. O controle aparece onde o seu dedo tocou.</span></div>
+    <div class="c"><b>Lado direito da tela</b><span>Arraste para olhar em volta, para cima e para baixo.</span></div>
+    <div class="c"><b>A mira no centro</b><span>Fica dourada quando há um livro ou uma prateleira ao alcance, e o nome do livro aparece logo abaixo.</span></div>
+    <div class="c"><b>O botão grande</b><span>Mostra <span class="btn">Pegar</span> quando a mira está num livro e <span class="btn">Guardar</span> quando está numa prateleira e você tem livros na mão.</span></div>
+  </div>
+  <h3>Pegar e guardar</h3>
+  <ol>
+    <li>Chegue perto de um livro no chão, mire nele e toque em <span class="btn">Pegar</span>. Você carrega até 12 livros.</li>
+    <li>Toque em <span class="btn">Ordem</span> para escolher se eles entram por autor, editora, cor ou tamanho.</li>
+    <li>Mire no ponto da prateleira onde quer guardar e toque em <span class="btn">Guardar</span>. Uma linha dourada mostra onde eles vão entrar.</li>
+  </ol>
+  <ul>
+    <li><span class="btn">Soltar</span> deixa no chão, à sua frente, os livros que estão na mão.</li>
+    <li>Para tirar um livro da estante, fique com as mãos vazias, mire nele e toque em <span class="btn">Pegar</span>.</li>
+    <li>Os livros das estantes das paredes são decoração. Você arruma as estantes do meio do salão.</li>
+    <li>As escadas e o mezanino são decoração, e ainda não dá para subir.</li>
+  </ul>
+  <p class="tip">Com o celular deitado você vê mais da biblioteca e fica mais fácil mirar.</p>
+</section>
+
+<section id="pontos">
+  <h2>Pontos</h2>
+  <p>São até 2.000 pontos em cada nível, divididos assim:</p>
+  <div class="pts">
+    <div><span>Guardar todos</span><i style="width:100%"></i><span>1.000</span></div>
+    <div><span>Tamanho</span><i style="width:25%"></i><span>250</span></div>
+    <div><span>Cor</span><i style="width:25%"></i><span>250</span></div>
+    <div><span>Autor</span><i style="width:25%"></i><span>250</span></div>
+    <div><span>Editora</span><i style="width:25%"></i><span>250</span></div>
+  </div>
+  <p>Cada agrupamento conta quantos livros vizinhos combinam dentro da mesma estante, lendo de cima para baixo. As porcentagens no alto da tela mostram como está cada um.</p>
+  <p>No fim, 1.650 pontos ou mais valem três estrelas, e 1.400 ou mais valem duas. Ninguém chega aos 2.000, porque um livro não combina com o vizinho em tudo ao mesmo tempo.</p>
+</section>
+
+<section id="livros">
+  <h2>Seus livros</h2>
+  <ul>
+    <li><b>Minha estante:</b> mostra os livros do arquivo livros.csv do repositório do jogo, iguais em todo aparelho, na V1 e na V2.</li>
+    <li><b>Meus livros, só na V1:</b> deixa colar linhas de uma planilha, ou abrir um arquivo CSV ou SQLite do celular. Essa lista fica só naquele aparelho.</li>
+    <li><b>Imagens:</b> na V1, capas e lombadas aparecem quando você envia as imagens junto com a lista. Na V2 cada livro aparece só com a sua cor.</li>
+  </ul>
+</section>
+
+<section id="problemas">
+  <h2>Quando algo não funciona</h2>
+  <div class="g">
+    <div class="c"><b>Arrastar mexe a sala em vez do livro</b><span>Veja se <span class="btn">Mover sala</span> está ligado, e toque nele para desligar.</span></div>
+    <div class="c"><b>O livro não entra na prateleira</b><span>A prateleira e as seguintes estão cheias. Escolha uma estante com mais espaço.</span></div>
+    <div class="c"><b>A V2 abre um aviso ou fica escura</b><span>O navegador não abriu o 3D. Tente outro navegador, ou jogue a V1.</span></div>
+    <div class="c"><b>O progresso sumiu</b><span>Cada aparelho e cada navegador guardam o próprio progresso. Limpar os dados do navegador apaga o jogo salvo.</span></div>
+    <div class="c"><b>A página aproxima em vez do jogo</b><span>Faça o gesto em cima da sala, e não em cima do cabeçalho ou dos botões.</span></div>
+    <div class="c"><b>Quero começar de novo</b><span>Abra <span class="btn">Níveis</span> e toque em Recomeçar embaixo do nível.</span></div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap">Estante, versões V1 e V2. Os livros dos níveis são inventados para o jogo.</div></footer>
+</body>
+</html>
