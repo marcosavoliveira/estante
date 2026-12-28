@@ -162,6 +162,7 @@ pre{overflow-x:auto;background:var(--btn);padding:10px;border-radius:10px;font-s
     <div class="card">
       <h2>Meus livros</h2>
       <p>Traga a sua lista com estas colunas, nesta ordem ou em qualquer outra:</p>
+      <p class="note" id="repoNote">Para que todo aparelho abra com a mesma lista, edite o arquivo <b>livros.csv</b> no repositório do jogo e ponha as imagens na pasta <b>imagens</b>. Esses livros aparecem no nível Minha estante.</p>
       <p class="cols"><b>titulo</b>, <b>autor</b>, <b>editora</b>, <b>paginas</b>, <b>altura</b> (P, M ou G), <b>cor</b> (nome ou #hex), <b>capa</b>, <b>contracapa</b>, <b>lombada</b> (nomes dos arquivos de imagem)</p>
       <div class="tabs" role="tablist">
         <button role="tab" data-p="pSheet" aria-selected="true">Google Sheets</button>
@@ -869,7 +870,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.style.display 
 // ---- menus ----
 function openOv(id) { closeOv(); $(id).classList.add('on'); }
 function closeOv() { for (const o of document.querySelectorAll('.ov')) o.classList.remove('on'); }
-function allLevels() { const L = LEVELS.slice(); if (mine) L.push({ id: 'meus', name: 'Meus livros', n: mine.length }); return L; }
+function allLevels() { const L = LEVELS.slice(); if (repo) L.push({ id: 'repo', name: 'Minha estante', n: repo.length }); if (mine) L.push({ id: 'meus', name: 'Meus livros', n: mine.length }); return L; }
 function renderMenu() {
   const box = $('levels'); box.replaceChildren();
   for (const L of allLevels()) {
@@ -891,7 +892,8 @@ function startLevel(id, fresh) {
   closeOv();
   if (fresh) { try { localStorage.removeItem(SAVE + id); } catch (e) { } }
   const saved = fresh ? null : loadSaved(id);
-  if (id === 'meus') { if (!mine) return; setupWorld(mine.map((o, i) => makeBook(o, i)), 'meus', 'Meus livros', saved); }
+  if (id === 'repo') { if (!repo) return; setupWorld(repo.map((o, i) => makeBook(o, i)), 'repo', 'Minha estante', saved); }
+  else if (id === 'meus') { if (!mine) return; setupWorld(mine.map((o, i) => makeBook(o, i)), 'meus', 'Meus livros', saved); }
   else { const L = LEVELS.find(l => l.id === id); setupWorld(sampleBooks(L), L.id, L.name, saved); }
 }
 $('bMenu').onclick = () => { renderMenu(); openOv('ovMenu'); };
@@ -946,9 +948,9 @@ function mapKey(h) {
   return null;
 }
 let pending = null; // registros lidos ainda sem montar
-function fromTable(head, data, blobCols) {
+function records(head, data) {
   const keys = head.map(mapKey);
-  if (!keys.includes('t')) { status('Não encontrei a coluna de título. A primeira linha precisa ter os nomes das colunas, como titulo, autor e editora.', true); return; }
+  if (!keys.includes('t')) return null;
   const out = [];
   for (const row of data) {
     const o = { img: {} };
@@ -960,8 +962,34 @@ function fromTable(head, data, blobCols) {
     if (String(o.t ?? '').trim()) out.push(o);
     if (out.length >= 8000) break;
   }
+  return out;
+}
+function fromTable(head, data) {
+  const out = records(head, data);
+  if (!out) { status('Não encontrei a coluna de título. A primeira linha precisa ter os nomes das colunas, como titulo, autor e editora.', true); return; }
   if (!out.length) { status('A tabela não tem nenhuma linha com título.', true); return; }
   pending = out; linkImages(); ready();
+}
+// livros.csv e a pasta imagens/ ao lado do jogo (no GitHub Pages)
+let repo = null;
+function repoImg(v) {
+  v = String(v || '').trim(); if (!v) return '';
+  if (/^https:\/\//i.test(v)) return v;
+  if (/^[a-z]+:/i.test(v) || v.includes('..')) return '';
+  return encodeURI(v.includes('/') ? v.replace(/^\/+/, '') : 'imagens/' + v);
+}
+async function loadRepo() {
+  if (window.claude?.use) return null; // dentro do Claude não há arquivos ao lado da página
+  try {
+    const r = await fetch('livros.csv', { cache: 'no-cache' });
+    if (!r.ok) return null;
+    const t = parseDelimited(await r.text());
+    if (t.length < 2) return null;
+    const out = records(t[0], t.slice(1));
+    if (!out || !out.length) return null;
+    repo = out.map(o => ({ t: o.t, a: o.a, e: o.e, p: o.p, h: o.h, c: o.c, img: { capa: repoImg(o.img.capa), contra: repoImg(o.img.contra), lomb: repoImg(o.img.lomb) } }));
+    return repo;
+  } catch (e) { return null; }
 }
 function linkImages() {
   if (!pending) return 0;
@@ -1077,7 +1105,9 @@ function start(d) {
   if (d && typeof d.link === 'string') $('sLink').value = d.link;
   if (d && typeof d.tab === 'string') $('sTab').value = d.tab;
   resize();
-  if (d && d.lv && (d.lv !== 'meus' || mine)) {
+  const repoReady = loadRepo().then(list => { if (list && !N && $('ovMenu').classList.contains('on')) renderMenu(); return list; });
+  if (d && d.lv === 'repo') { repoReady.then(list => { if (list && !N) { closeOv(); setupWorld(list.map((o, i) => makeBook(o, i)), 'repo', 'Minha estante', d.save); } }); }
+  if (d && d.lv && d.lv !== 'repo' && (d.lv !== 'meus' || mine)) {
     if (d.lv === 'meus') setupWorld(mine.map((o, i) => makeBook(o, i)), 'meus', 'Meus livros', d.save);
     else { const L = LEVELS.find(l => l.id === d.lv); if (L) setupWorld(sampleBooks(L), L.id, L.name, d.save); }
   }
@@ -1087,6 +1117,7 @@ const ro = new ResizeObserver(resize); ro.observe(main);
 window.claude?.hot?.snapshot?.(hotState);
 window.claude?.use?.('mcp').then(m => { mcp = m; $('sheetOk').hidden = !m; $('sheetNo').hidden = !!m; }).catch(() => { $('sheetOk').hidden = true; $('sheetNo').hidden = false; });
 if (!window.claude?.use) { $('sheetOk').hidden = true; $('sheetNo').hidden = false; }
+if (window.claude?.use) $('repoNote').hidden = true;
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
