@@ -358,8 +358,8 @@ function fit(x0, y0, x1, y1) {
   cam.s = Math.max(0.004, Math.min(3, cam.s));
   cam.x = (x0 + x1) / 2 - W / 2 / cam.s; cam.y = (y0 + y1) / 2 - H / 2 / cam.s; req();
 }
-const viewAll = () => fit(Math.min(0, floorX), -40, Math.max(wallW, floorX + floorW), floorY + floorH);
-const viewShelves = () => fit(-40, -40, wallW + 40, wallH + 40);
+const viewAll = () => fit(Math.min(-GX, floorX), -240, Math.max(wallW, floorX + floorW), floorY + floorH);
+const viewShelves = () => fit(-GX - 40, -240, wallW + GX + 40, wallH + 40);
 function viewFloorTop() {
   const span = Math.min(floorH, 2400);
   fit(Math.min(0, floorX), Math.max(-40, wallH - 900), Math.max(wallW, floorX + floorW), floorY + span);
@@ -418,7 +418,7 @@ function draw() {
   const lw = 1 / cam.s;
   // parede de pedra
   const L = floorX - 4000, WR = floorW + 8000;
-  cx.fillStyle = '#2b1f18'; cx.fillRect(L, -3000, WR, floorY + 3000);
+  cx.fillStyle = '#382419'; cx.fillRect(L, -3000, WR, floorY + 3000);
   if (cam.s > 0.02) {
     cx.strokeStyle = 'rgba(0,0,0,.35)'; cx.lineWidth = Math.max(lw, 6); cx.beginPath();
     const y0 = Math.max(-3000, vy0), y1 = Math.min(floorY, vy1);
@@ -496,13 +496,25 @@ function draw() {
       else { sconce(gx + GX / 2, c.y + CH * 0.3, cam.s); sconce(gx + GX / 2, c.y + CH * 0.72, cam.s); }
     }
   }
+  // arandelas nas pontas de cada fileira de estantes
+  const lights = [];
+  for (let ci = 0; ci < nCases; ci++) {
+    const c = caseXY(ci), col = ci % cols;
+    if (col === 0) lights.push(c.x - GX / 2, c.y);
+    if (col === cols - 1 || ci === nCases - 1) lights.push(c.x + CW + GX / 2, c.y);
+    else if (ci % 2 === 1) lights.push(c.x + CW + GX / 2, c.y);
+  }
+  for (let i = 0; i < lights.length; i += 2) {
+    const gx = lights[i], gy = lights[i + 1];
+    if (gx + 60 < vx0 || gx - 60 > vx1 || gy > vy1 || gy + CH < vy0) continue;
+    if (Math.abs(gx - (caseXY(0).x - GX / 2)) < 1 || gx > wallW) { sconce(gx, gy + CH * 0.3, cam.s); sconce(gx, gy + CH * 0.72, cam.s); }
+  }
   // luz das velas sobre as estantes
   cx.globalCompositeOperation = 'lighter';
-  for (let ci = 0; ci < nCases; ci++) {
-    if (ci % 2 === 0 || (ci % cols) === cols - 1) continue;
-    const c = caseXY(ci), gx = c.x + CW + GX / 2;
-    if (gx + 900 < vx0 || gx - 900 > vx1 || c.y > vy1 || c.y + CH < vy0) continue;
-    glow(gx, c.y + CH * 0.3 - 60, 900, k, tx, ty, 0.5); glow(gx, c.y + CH * 0.72 - 60, 900, k, tx, ty, 0.5);
+  for (let i = 0; i < lights.length; i += 2) {
+    const gx = lights[i], gy = lights[i + 1];
+    if (gx + 1000 < vx0 || gx - 1000 > vx1 || gy - 300 > vy1 || gy + CH + 300 < vy0) continue;
+    glow(gx, gy + CH * 0.3 - 60, 1000, k, tx, ty, 0.6); glow(gx, gy + CH * 0.72 - 60, 1000, k, tx, ty, 0.6);
   }
   cx.globalCompositeOperation = 'source-over';
   // chão
