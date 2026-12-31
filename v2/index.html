@@ -63,6 +63,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .fin div{background:#f3e8d4;border-radius:12px;padding:10px}.fin small{display:block;color:#6e5640;font-size:13px}.fin b{font:700 21px/1.2 Cinzel,Georgia,serif}
 #load{position:fixed;inset:0;z-index:5;flex-direction:column;text-align:center;padding:20px;display:flex;align-items:center;justify-content:center;font:600 18px Inter,sans-serif;color:var(--soft)}
 @media(max-width:600px){#hud{padding:6px 8px;gap:2px 10px}#hud h1{display:none}.st b{font-size:16px}.pct{font-size:12px;gap:8px;width:100%;order:3}#hand{max-width:calc(100% - 160px);font-size:13px;bottom:12px}.card{padding:16px}.card h2{font-size:24px}}
+@media(max-width:600px){[data-musica] .mw{display:none}}
 </style>
 </head>
 <body>
@@ -75,7 +76,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   <div class="st"><small id="lvName">Escolha um nível</small><b id="stored">0 / 0</b></div>
   <div class="st"><small>Pontos</small><b id="pts">0</b></div>
   <div class="pct"><span>Tamanho <b id="p_h">0%</b></span><span>Cor <b id="p_cn">0%</b></span><span>Autor <b id="p_a">0%</b></span><span>Editora <b id="p_e">0%</b></span></div>
-  <div class="acts"><button id="bMenu">Níveis</button></div>
+  <div class="acts"><button type="button" data-musica aria-pressed="true">♪ <span class="mw">Música </span>ligada</button><button id="bMenu">Níveis</button></div>
 </div>
 <div id="cross"></div>
 <div id="aim"></div>
@@ -94,7 +95,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
       <div><b>No celular</b>Arraste no lado esquerdo para andar e no direito para olhar. O botão grande pega o livro que estiver na mira e guarda na prateleira.</div>
       <div><b>Vários de uma vez</b>Você carrega até 12 livros. Ao guardar, eles entram em ordem de autor, editora, cor ou tamanho.</div>
     </div>
-    <div class="menuacts"><button id="bClose" hidden>Voltar ao jogo</button><a href="../">Abrir a Estante V1</a><a href="../manual/">Manual no celular</a></div>
+    <div class="menuacts"><button id="bClose" hidden>Voltar ao jogo</button><button type="button" data-musica aria-pressed="true">♪ <span class="mw">Música </span>ligada</button><a href="../">Abrir a Estante V1</a><a href="../manual/">Manual no celular</a></div>
     <p style="font-size:13px;margin-top:10px">Os livros dos níveis são inventados para o jogo. Os seus livros vêm do livros.csv do repositório.</p>
   </div>
 </div>
@@ -108,6 +109,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   </div>
 </div>
 
+<script src="../musica.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -322,7 +324,12 @@ const M = {
   gold: new THREE.MeshStandardMaterial({ color: 0xc9a24a, roughness: 0.3, metalness: 0.85, envMapIntensity: 1.1 }),
   candle: new THREE.MeshStandardMaterial({ color: 0xf1e6c8, roughness: 0.9 }),
   flame: new THREE.MeshBasicMaterial({ color: 0xffd27a }),
-  book: new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.7, envMapIntensity: 0.25 })
+  book: new THREE.MeshStandardMaterial({ map: spineTex, roughness: 0.7, envMapIntensity: 0.25 }),
+  belt: new THREE.MeshStandardMaterial({ color: 0x8e1b22, roughness: 0.55, envMapIntensity: 0.3 }),
+  sign: new THREE.MeshStandardMaterial({ roughness: 0.5, envMapIntensity: 0.4, map: canvasTex(256, 112, (g, w, h) => {
+    g.fillStyle = '#5a1015'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8b25a'; g.lineWidth = 6; g.strokeRect(5, 5, w - 10, h - 10);
+    g.fillStyle = '#f0d390'; g.font = '700 44px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Fechado', w / 2, h / 2 + 2);
+  }) })
 };
 // as páginas ignoram a cor de cada livro e ficam sempre cor de papel
 const pagesMat = new THREE.MeshStandardMaterial({ map: pagesTex, roughness: 0.85, envMapIntensity: 0.2 });
@@ -482,6 +489,13 @@ function hall(minX, maxX, backZ, frontZ, H) {
     box(0.08, 0.95, 0.08, ex, GH + 0.48, iz0 + 0.05, M.wood);
     box(0.08, 0.95, 0.08, ex, 0.48, z0 - 0.05, M.wood);
     colliders.push({ x0: Math.min(sx - SW / 2, ex + nx * 0.34) - 0.05, x1: Math.max(sx + SW / 2, ex + nx * 0.34) + 0.05, z0: iz0, z1: z0 });
+    // bloqueador de passagem na frente da escada: dois pedestais dourados com uma fita vermelha
+    const bz = z0 + 0.45, bxa = sx - SW / 2 - 0.02, bxb = sx + SW / 2 + 0.02;
+    for (const px of [bxa, bxb]) stanchion(px, bz);
+    const belt = box(bxb - bxa, 0.05, 0.008, sx, 0.9, bz, M.belt);
+    box(bxb - bxa, 0.006, 0.01, sx, 0.924, bz, M.gold); box(bxb - bxa, 0.006, 0.01, sx, 0.876, bz, M.gold);
+    box(0.36, 0.16, 0.012, sx, 0.8, bz + 0.01, M.sign);
+    colliders.push({ x0: bxa - 0.18, x1: bxb + 0.18, z0: bz - 0.16, z1: bz + 0.16 });
   }
   // porta da frente
   box(2.6, 3.8, 0.12, 0, 1.9, frontZ - 0.06, M.woodD);
@@ -499,6 +513,12 @@ function hall(minX, maxX, backZ, frontZ, H) {
   putAll(boards.filter(b => !b[7]), M.wood); putAll(boards.filter(b => b[7]), M.woodD);
   putAll(decos.slice(0, coarse ? 7000 : 16000), BOOK_MATS, b => b[7]);
   putAll(balus.map(([x, z]) => [x, GH + 0.57, z, 0.035, 0.85, 0.035, 0]), M.wood);
+}
+const STAN_BASE = new THREE.CylinderGeometry(0.15, 0.17, 0.04, 24), STAN_POLE = new THREE.CylinderGeometry(0.022, 0.026, 0.92, 12), STAN_TOP = new THREE.SphereGeometry(0.045, 14, 10);
+function stanchion(x, z) {
+  const b = new THREE.Mesh(STAN_BASE, M.gold); b.position.set(x, 0.02, z); world.add(b);
+  const p = new THREE.Mesh(STAN_POLE, M.gold); p.position.set(x, 0.5, z); world.add(p);
+  const t = new THREE.Mesh(STAN_TOP, M.gold); t.position.set(x, 0.98, z); world.add(t);
 }
 function bigChandelier(x, z, H) {
   const y = H - 2.4;

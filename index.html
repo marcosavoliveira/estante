@@ -107,6 +107,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
 }
 @media(max-width:420px){header h1{display:none}header{grid-template-columns:auto auto 1fr}header .acts{grid-column:3}}
 @media(prefers-reduced-motion:reduce){.bar i b{transition:none}}
+@media(max-width:600px){[data-musica] .mw{display:none}}
 </style>
 </head>
 <body>
@@ -122,7 +123,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
       <div class="bar"><small><span>Editora</span><span id="t_e">0%</span></small><i><b id="b_e"></b></i></div>
     </div>
   </div>
-  <div class="acts"><button id="bMenu">Níveis</button><button id="bData">Meus livros</button></div>
+  <div class="acts"><button type="button" data-musica aria-pressed="true">♪ <span class="mw">Música </span>ligada</button><button id="bMenu">Níveis</button><button id="bData">Meus livros</button></div>
 </header>
 <main id="main">
   <canvas id="cv" aria-label="Sala com estantes e livros no chão"></canvas>
@@ -169,7 +170,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
       <h2>Arrume a estante</h2>
       <p>Os livros estão no chão. Guarde todos nas prateleiras e ganhe pontos por manter juntos os do mesmo tamanho, cor, autor e editora.</p>
       <div class="levels" id="levels"></div>
-      <div class="menuacts"><button id="bMenuData">Carregar meus livros</button><button id="bMenuClose" class="ghost">Voltar ao jogo</button><a href="v2/" id="toV2" style="color:inherit;font-weight:600;align-self:center">Experimentar a Estante V2, em primeira pessoa</a><a href="manual/" id="toMan" style="color:inherit;font-weight:600;align-self:center">Manual no celular</a></div>
+      <div class="menuacts"><button id="bMenuData">Carregar meus livros</button><button id="bMenuClose" class="ghost">Voltar ao jogo</button><button type="button" data-musica aria-pressed="true">♪ <span class="mw">Música </span>ligada</button><a href="v2/" id="toV2" style="color:inherit;font-weight:600;align-self:center">Experimentar a Estante V2, em primeira pessoa</a><a href="manual/" id="toMan" style="color:inherit;font-weight:600;align-self:center">Manual no celular</a></div>
       <p class="note">Os livros dos níveis são inventados para o jogo.</p>
     </div>
   </div>
@@ -230,6 +231,7 @@ header .acts button{min-height:40px;padding:0 10px;font-size:14px}
   </div>
 </main>
 
+<script src="musica.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
